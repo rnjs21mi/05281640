@@ -1,0 +1,4419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="스마트 주차장" />
+    <meta name="theme-color" content="#3F51B5" />
+    <meta name="description" content="스마트 주차장 - 간편하게 주차하고 결제하세요" />
+    <link rel="manifest" href="manifest.json" />
+    <title>스마트 주차장</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        :root {
+            --app-bg: #0F172A;
+            --app-card-bg: rgba(30, 41, 59, 0.6);
+            --app-border: rgba(56, 189, 248, 0.2);
+            --text-primary: #F8FAFC;
+            --text-secondary: #94A3B8;
+            --accent-blue: #38BDF8;
+            --accent-purple: #818CF8;
+            --accent-green: #34D399;
+            --accent-red: #F43F5E;
+            --accent-yellow: #FBBF24;
+            --header-start: #3F51B5;
+            --header-end: #303F9F;
+            --sheet-bg: #1E293B;
+            --page-bg: #0B1120;
+            --modal-bg: #1E293B;
+            --modal-text: #F8FAFC;
+            --shadow-frame: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 2px #333;
+        }
+
+        body.light-mode {
+            --app-bg: #F8FAFC;
+            --app-card-bg: rgba(255, 255, 255, 0.92);
+            --app-border: rgba(15, 23, 42, 0.08);
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
+            --accent-blue: #2563EB;
+            --accent-purple: #6366F1;
+            --accent-green: #059669;
+            --accent-red: #E11D48;
+            --accent-yellow: #F59E0B;
+            --header-start: #DBEAFE;
+            --header-end: #BFDBFE;
+            --sheet-bg: #F8FAFC;
+            --page-bg: #E2E8F0;
+            --modal-bg: #FFFFFF;
+            --modal-text: #0F172A;
+            --shadow-frame: 0 20px 60px rgba(0, 0, 0, 0.18), 0 0 0 2px #CBD5E1;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--app-bg);
+            font-family: 'Pretendard', sans-serif;
+            /* 100dvh: 주소창 제외 실제 보이는 높이 */
+            height: 100dvh;
+            overflow: hidden;
+            transition: background-color 0.25s ease;
+        }
+
+        .phone-wrapper {
+            width: 100%;
+            height: 100dvh;
+            background: var(--app-bg);
+            border-radius: 0;
+            border: none;
+            box-shadow: none;
+            position: relative;
+            overflow: hidden;
+            transition: background-color 0.25s ease;
+        }
+
+        /* iOS 노치 위 상태바 영역 배경색을 헤더색으로 채움 */
+        .phone-wrapper::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: env(safe-area-inset-top);
+            background: linear-gradient(135deg, #3F51B5, #303F9F);
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        body.light-mode .phone-wrapper::before {
+            background: linear-gradient(135deg, #DBEAFE, #BFDBFE);
+        }
+
+        #push-notification {
+            position: absolute;
+            top: -80px;
+            left: 10px;
+            right: 10px;
+            height: 60px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            transition: top 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #push-notification.show { top: 15px; }
+
+        .app-screen-container {
+            width: 100%;
+            height: 100%;
+            background-color: var(--app-bg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.25s ease;
+        }
+
+        /* app-content가 header + main + nav 를 세로로 꽉 채움 */
+        .app-content {
+            color: var(--text-primary);
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: color 0.25s ease;
+        }
+
+
+        .app-header {
+            background: linear-gradient(135deg, var(--header-start), var(--header-end));
+            padding: 20px 15px 15px;
+            /* iOS 노치/다이나믹아일랜드 safe area 적용 */
+            padding-top: max(20px, calc(env(safe-area-inset-top) + 12px));
+            border-radius: 0;
+            flex-shrink: 0;
+            color: white;
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        .app-header h1 { font-size: 18px; font-weight: 700; margin: 0; }
+
+        .app-main {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            padding: 20px;
+            background-color: var(--app-bg);
+            transition: background-color 0.25s ease;
+        }
+
+        .app-main::-webkit-scrollbar { display: none; }
+
+        .app-page {
+            display: none;
+            width: 100%;
+            animation: fadeInApp 0.3s ease-out;
+        }
+
+        .app-page.active { display: block; }
+
+        @keyframes fadeInApp {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── 로그인 스플래시 화면 ── */
+        #pg-splash {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(160deg, #1a237e 0%, #0F172A 60%);
+            z-index: 110;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+        }
+
+        .splash-logo-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: splashLogoIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+
+        @keyframes splashLogoIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .splash-icon {
+            font-size: 80px;
+            color: #38BDF8;
+            filter: drop-shadow(0 0 30px rgba(56,189,248,0.6));
+            margin-bottom: 18px;
+        }
+
+        .splash-brand {
+            font-size: 22px;
+            font-weight: 800;
+            color: #F8FAFC;
+            letter-spacing: 0.04em;
+            margin-bottom: 14px;
+        }
+
+        .splash-tagline {
+            font-size: 15px;
+            font-weight: 600;
+            color: #38BDF8;
+            letter-spacing: 0.02em;
+            opacity: 0;
+            animation: splashTagIn 0.5s 0.35s ease both;
+        }
+
+        @keyframes splashTagIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .splash-dots {
+            display: flex;
+            gap: 8px;
+            margin-top: 40px;
+            opacity: 0;
+            animation: splashTagIn 0.4s 0.6s ease both;
+        }
+
+        .splash-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: rgba(56,189,248,0.3);
+            animation: splashDotPulse 1.2s infinite;
+        }
+
+        .splash-dot:nth-child(2) { animation-delay: 0.2s; }
+        .splash-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes splashDotPulse {
+            0%, 100% { background: rgba(56,189,248,0.3); transform: scale(1); }
+            50% { background: rgba(56,189,248,1); transform: scale(1.3); }
+        }
+
+        /* ── 홈 즐겨찾기 카드 ── */
+        .fav-status-card {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            transition: 0.25s ease;
+            cursor: pointer;
+        }
+
+        .fav-status-card:active { transform: scale(0.98); }
+
+        .fav-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .fav-card-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: 8px;
+        }
+
+        .fav-card-badge {
+            font-size: 10px;
+            background: rgba(56,189,248,0.15);
+            color: var(--accent-blue);
+            padding: 3px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .fav-card-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            text-align: center;
+        }
+
+        .fav-stat-box {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 8px 4px;
+        }
+
+        body.light-mode .fav-stat-box { background: rgba(15,23,42,0.04); }
+
+        .fav-stat-val { font-size: 18px; font-weight: 800; color: var(--text-primary); }
+        .fav-stat-label { font-size: 10px; color: var(--text-secondary); margin-top: 3px; }
+
+        .home-empty-fav {
+            text-align: center;
+            padding: 20px 10px;
+            background: var(--app-card-bg);
+            border: 1px dashed var(--app-border);
+            border-radius: 16px;
+            margin-bottom: 12px;
+        }
+
+        .home-empty-fav i {
+            font-size: 28px;
+            color: var(--accent-yellow);
+            opacity: 0.4;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .home-empty-fav p { font-size: 12px; color: var(--text-secondary); margin: 0; }
+
+        .fav-more-btn {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            border: 1px solid var(--app-border);
+            border-radius: 12px;
+            color: var(--accent-blue);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 12px;
+            transition: 0.2s;
+        }
+
+        .fav-more-btn:active { background: rgba(56,189,248,0.08); }
+
+        .app-card {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: 0.2s, background-color 0.25s ease;
+        }
+
+        .app-card:active { transform: scale(0.98); }
+
+        .current-parking-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .current-parking-label i { font-size: 10px; color: var(--accent-blue); }
+        .current-parking-label span { color: var(--accent-blue); font-weight: 600; }
+
+        /* 별표 아이콘 스타일 (플레이스 탭에서 사용) */
+        .star-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            font-size: 20px;
+            color: rgba(255,255,255,0.2);
+            transition: color 0.2s, transform 0.15s;
+            flex-shrink: 0;
+            line-height: 1;
+        }
+
+        body.light-mode .star-btn { color: rgba(15, 23, 42, 0.2); }
+        .star-btn:active { transform: scale(1.3); }
+        .star-btn.starred { color: var(--accent-yellow); }
+        .star-btn.starred i { text-shadow: 0 0 8px rgba(251,191,36,0.5); }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin: 0 2px 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-label i { font-size: 11px; }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 0;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .empty-state i {
+            font-size: 28px;
+            margin-bottom: 10px;
+            opacity: 0.4;
+            display: block;
+        }
+
+        .place-search-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .place-search-input {
+            flex: 1;
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            padding: 11px 14px;
+            border-radius: 12px;
+            color: var(--text-primary);
+            outline: none;
+            font-size: 13px;
+            transition: 0.25s ease;
+        }
+
+        .place-search-input::placeholder { color: var(--text-secondary); }
+
+        .place-search-btn {
+            width: 42px;
+            background: #3F51B5;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+        }
+
+        .place-card {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: 0.25s ease;
+            cursor: pointer;
+        }
+
+        .place-card:active { transform: scale(0.98); }
+
+        .place-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .place-card-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 3px;
+        }
+
+        .place-card-addr {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .place-avail-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 20px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            margin-left: 8px;
+        }
+
+        .badge-open { background: rgba(52,211,153,0.15); color: var(--accent-green); }
+        .badge-busy { background: rgba(244,63,94,0.15); color: var(--accent-red); }
+        .badge-full { background: rgba(148,163,184,0.15); color: var(--text-secondary); }
+
+        .place-info-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .place-info-item {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 9px 10px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        body.light-mode .place-info-item { background: rgba(15,23,42,0.04); }
+
+        .place-info-item i {
+            font-size: 12px;
+            color: var(--accent-blue);
+            width: 14px;
+            text-align: center;
+        }
+
+        .place-info-title { font-size: 10px; color: var(--text-secondary); margin-bottom: 2px; }
+        .place-info-value { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+
+        .place-season-section {
+            border-top: 1px solid var(--app-border);
+            padding-top: 10px;
+        }
+
+        .place-season-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 7px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .season-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .season-chip {
+            font-size: 11px;
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--app-border);
+            color: var(--text-primary);
+            background: rgba(129,140,248,0.1);
+            border-color: rgba(129,140,248,0.3);
+        }
+
+        .place-slots-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .slots-bar-track {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        body.light-mode .slots-bar-track { background: rgba(15,23,42,0.08); }
+
+        .slots-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .slots-bar-text { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+
+        .pay-btn {
+            width: 100%;
+            padding: 14px;
+            background: #3F51B5;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(63,81,181,0.3);
+            transition: 0.2s;
+        }
+
+        .pay-btn:active { transform: scale(0.95); }
+
+        .pay-btn.done {
+            background: #9E9E9E;
+            box-shadow: none;
+            pointer-events: none;
+        }
+
+        /* ── 맵 주차장 이름 타이틀 ── */
+        .map-parking-title {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .map-parking-name-clickable {
+            cursor: pointer;
+            color: var(--accent-blue);
+            text-decoration: underline;
+            text-decoration-style: dotted;
+            transition: color 0.2s;
+        }
+
+        .map-parking-name-clickable:hover { color: var(--accent-purple); }
+
+        .map-parking-name-current {
+            cursor: default;
+            color: var(--text-primary);
+        }
+
+        .map-current-badge {
+            font-size: 10px;
+            background: rgba(52,211,153,0.15);
+            color: var(--accent-green);
+            padding: 2px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+
+        .parking-grid {
+            display: grid;
+            grid-template-columns: 1fr 48px 1fr;
+            gap: 14px;
+            padding-bottom: 20px;
+        }
+
+        .p-col {
+            display: grid;
+            grid-template-rows: repeat(5, 1fr);
+            gap: 14px;
+        }
+
+        .p-road {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--text-secondary);
+            border-left: 2px dashed rgba(255,255,255,0.12);
+            border-right: 2px dashed rgba(255,255,255,0.12);
+            padding: 6px 0;
+        }
+
+        body.light-mode .p-road {
+            border-left: 2px dashed rgba(15,23,42,0.14);
+            border-right: 2px dashed rgba(15,23,42,0.14);
+        }
+
+        .p-slot {
+            height: 58px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 3px;
+            font-size: 13px;
+            font-weight: bold;
+            background: rgba(52,211,153,0.06);
+            border: 1.5px solid var(--accent-green);
+            color: var(--accent-green);
+            transition: 0.3s;
+            box-shadow: 0 2px 8px rgba(52,211,153,0.1);
+        }
+
+        body.light-mode .p-slot {
+            background: rgba(5,150,105,0.04);
+            box-shadow: 0 2px 8px rgba(5,150,105,0.08);
+        }
+
+        .p-slot.occ {
+            background: rgba(244,63,94,0.12);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+            box-shadow: 0 2px 8px rgba(244,63,94,0.15);
+        }
+
+        .pay-receipt {
+            background: var(--app-card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 16px;
+            transition: 0.25s ease;
+        }
+
+        body.light-mode .pay-receipt { border: 1px solid rgba(15,23,42,0.08); }
+
+        .pay-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+
+        .pay-row.total {
+            border-top: 1px dashed rgba(255,255,255,0.2);
+            padding-top: 13px;
+            margin-top: 13px;
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        body.light-mode .pay-row.total { border-top: 1px dashed rgba(15,23,42,0.12); }
+
+        .app-nav {
+            height: 60px;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            box-sizing: content-box;
+            background: rgba(15,23,42,0.95);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            flex-shrink: 0;
+            /* 절대 줄어들거나 늘어나지 않게 */
+            width: 100%;
+            transition: 0.25s ease;
+        }
+
+        body.light-mode .app-nav {
+            background: rgba(248,250,252,0.96);
+            border-top: 1px solid rgba(15,23,42,0.08);
+        }
+
+        .an-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-secondary);
+            font-size: 10px;
+            cursor: pointer;
+            flex: 1;
+            padding: 6px 0;
+        }
+
+        .an-item i { font-size: 20px; margin-bottom: 4px; }
+        .an-item.active { color: #3F51B5; }
+
+        /* ── 정산 바텀시트 ── */
+        .pay-sheet-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.55);
+            z-index: 98;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .pay-sheet-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .pay-sheet {
+            width: 100%;
+            background: var(--sheet-bg);
+            border-radius: 24px 24px 0 0;
+            padding: 24px 20px 28px;
+            box-sizing: border-box;
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.25s ease;
+            border-top: 1px solid rgba(56,189,248,0.2);
+        }
+
+        .pay-sheet-overlay.open .pay-sheet { transform: translateY(0); }
+
+        .sheet-handle {
+            width: 36px; height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            margin: 0 auto 18px;
+        }
+
+        body.light-mode .sheet-handle { background: rgba(15,23,42,0.18); }
+
+        .sheet-title {
+            font-size: 16px; font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .sheet-card-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            transition: 0.25s ease;
+            position: relative;
+        }
+
+        body.light-mode .sheet-card-info {
+            background: #FFFFFF;
+            border: 1px solid rgba(15,23,42,0.08);
+        }
+
+        .sheet-card-change-btn {
+            background: rgba(56,189,248,0.15);
+            color: var(--accent-blue);
+            border: none;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .sheet-card-change-btn:active {
+            background: rgba(56,189,248,0.25);
+            transform: scale(0.95);
+        }
+
+        .auth-screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: var(--app-bg);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            padding-top: max(30px, calc(env(safe-area-inset-top) + 20px));
+            box-sizing: border-box;
+            transition: background-color 0.25s ease;
+        }
+
+        .auth-screen-fade {
+            transition: opacity 0.35s ease;
+        }
+
+        .auth-screen-fade.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            border: 1px solid var(--app-border);
+            background: var(--app-card-bg);
+            color: var(--text-primary);
+            outline: none;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: 0.25s ease;
+        }
+
+        .auth-input::placeholder { color: var(--text-secondary); }
+
+        .status-msg {
+            font-size: 12px;
+            margin-bottom: 10px;
+            min-height: 18px;
+            text-align: center;
+        }
+
+        .msg-error { color: var(--accent-red); }
+        .msg-success { color: var(--accent-green); }
+
+        .verify-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .verify-btn {
+            padding: 0 12px;
+            background: rgba(56,189,248,0.1);
+            color: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+            border-radius: 12px;
+            font-size: 11px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .rrn-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .profile-container {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .profile-img {
+            width: 80px; height: 80px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            color: var(--text-primary);
+            border: 2px solid var(--accent-blue);
+            transition: 0.25s ease;
+        }
+
+        body.light-mode .profile-img { background: rgba(37,99,235,0.08); }
+
+        .profile-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .manage-vehicle-btn {
+            background: transparent;
+            border: 1px solid var(--accent-blue);
+            color: var(--accent-blue);
+            width: 100%;
+            padding: 13px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+            margin-top: 8px;
+            font-family: 'Pretendard', sans-serif;
+        }
+
+        .manage-vehicle-btn:active { background: rgba(56,189,248,0.1); }
+
+        /* ── 서브 페이지 오버레이 ── */
+        .sub-page-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: var(--app-bg);
+            z-index: 120;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.25s ease,
+                        opacity 0.28s ease,
+                        transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                        visibility 0s linear 0.28s;
+            opacity: 0;
+            transform: translateX(40px);
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .sub-page-overlay.open {
+            opacity: 1;
+            transform: translateX(0);
+            visibility: visible;
+            pointer-events: auto;
+            transition: background-color 0.25s ease,
+                        opacity 0.28s ease,
+                        transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                        visibility 0s linear 0s;
+        }
+
+        .sub-page-header {
+            background: linear-gradient(135deg, var(--header-start), var(--header-end));
+            padding: 18px 15px 14px;
+            padding-top: max(18px, calc(env(safe-area-inset-top) + 12px));
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .sub-back-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .sub-back-btn:active { background: rgba(255,255,255,0.3); }
+
+        .sub-page-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: white;
+        }
+
+        .sub-page-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 20px;
+        }
+
+        .sub-page-body::-webkit-scrollbar { display: none; }
+
+        /* ── 리스트 아이템 (차량 / 카드 공용) ── */
+        .manage-list-item {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: 0.25s ease;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .manage-list-item:active { transform: scale(0.98); }
+
+        .manage-list-icon {
+            width: 42px; height: 42px;
+            background: rgba(56,189,248,0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-blue);
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .manage-list-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .manage-list-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .manage-list-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .manage-list-arrow {
+            color: var(--text-secondary);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .add-item-slot {
+            background: transparent;
+            border: 1px dashed rgba(56,189,248,0.4);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--accent-blue);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Pretendard', sans-serif;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .add-item-slot:active { background: rgba(56,189,248,0.06); }
+
+        /* ── 상세 서브 페이지 ── */
+        .detail-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-info-card {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .detail-info-icon {
+            width: 52px; height: 52px;
+            background: rgba(56,189,248,0.12);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-blue);
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .detail-info-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 3px;
+        }
+
+        .detail-info-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .season-detail-item {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            transition: 0.25s ease;
+        }
+
+        .season-detail-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .season-detail-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+            margin-right: 8px;
+        }
+
+        .season-detail-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            color: var(--accent-green);
+            background: rgba(52,211,153,0.1);
+            padding: 3px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .season-detail-chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .season-detail-chip {
+            font-size: 10px;
+            padding: 4px 9px;
+            border-radius: 7px;
+            background: rgba(129,140,248,0.12);
+            color: var(--accent-purple);
+            border: 1px solid rgba(129,140,248,0.25);
+        }
+
+        .season-empty-state {
+            text-align: center;
+            padding: 24px 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .season-empty-state i {
+            display: block;
+            font-size: 26px;
+            opacity: 0.3;
+            margin-bottom: 8px;
+        }
+
+        /* ── 삭제 버튼 ── */
+        .delete-btn {
+            width: 100%;
+            padding: 14px;
+            background: rgba(244,63,94,0.1);
+            border: 1px solid rgba(244,63,94,0.35);
+            color: var(--accent-red);
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-family: 'Pretendard', sans-serif;
+            margin-top: 8px;
+            box-sizing: border-box;
+        }
+
+        .delete-btn:active { background: rgba(244,63,94,0.2); transform: scale(0.98); }
+
+        /* ── 삭제 확인 모달 ── */
+        .confirm-modal-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 160;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .confirm-modal-overlay.open { display: flex; }
+
+        .confirm-modal {
+            background: var(--sheet-bg);
+            width: 82%;
+            border-radius: 20px;
+            padding: 24px 20px;
+            box-sizing: border-box;
+            border: 1px solid var(--app-border);
+            text-align: center;
+            animation: modalPop 0.22s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .confirm-modal-icon {
+            font-size: 36px;
+            color: var(--accent-red);
+            margin-bottom: 12px;
+        }
+
+        .confirm-modal-text {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .confirm-modal-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .confirm-no-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            color: var(--text-secondary);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Pretendard', sans-serif;
+            transition: 0.2s;
+        }
+
+        .confirm-yes-btn {
+            flex: 1;
+            padding: 12px;
+            background: rgba(244,63,94,0.15);
+            border: 1px solid rgba(244,63,94,0.4);
+            color: var(--accent-red);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Pretendard', sans-serif;
+            transition: 0.2s;
+        }
+
+        .confirm-no-btn:active { background: rgba(255,255,255,0.08); }
+        .confirm-yes-btn:active { background: rgba(244,63,94,0.3); }
+
+        /* ── 로그아웃 확인 모달 ── */
+        .logout-modal-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0);
+            z-index: 170;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, background 0.3s ease;
+        }
+
+        .logout-modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+            background: rgba(0,0,0,0.6);
+        }
+
+        .logout-modal {
+            background: var(--sheet-bg);
+            width: 82%;
+            border-radius: 20px;
+            padding: 28px 22px 22px;
+            box-sizing: border-box;
+            border: 1px solid var(--app-border);
+            text-align: center;
+            transform: scale(0.88) translateY(10px);
+            opacity: 0;
+            transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        opacity 0.28s ease;
+        }
+
+        .logout-modal-overlay.open .logout-modal {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        .logout-modal-icon {
+            font-size: 40px;
+            color: var(--accent-red);
+            margin-bottom: 14px;
+        }
+
+        .logout-modal-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .logout-modal-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 22px;
+            line-height: 1.5;
+        }
+
+        .logout-modal-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .logout-no-btn {
+            flex: 1;
+            padding: 13px;
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            color: var(--text-primary);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Pretendard', sans-serif;
+            transition: 0.2s;
+        }
+
+        .logout-yes-btn {
+            flex: 1;
+            padding: 13px;
+            background: rgba(244,63,94,0.15);
+            border: 1px solid rgba(244,63,94,0.4);
+            color: var(--accent-red);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Pretendard', sans-serif;
+            transition: 0.2s;
+        }
+
+        .logout-no-btn:active { background: rgba(255,255,255,0.08); transform: scale(0.97); }
+        .logout-yes-btn:active { background: rgba(244,63,94,0.28); transform: scale(0.97); }
+
+        /* ── 화면 전환 페이드 오버레이 ── */
+        #screen-fade-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: var(--app-bg);
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+
+        #screen-fade-overlay.fade-in {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @keyframes feePulse {
+            0%   { transform: scale(1); }
+            40%  { transform: scale(1.12); color: #FBBF24; }
+            100% { transform: scale(1); }
+        }
+
+        .fee-pulse {
+            display: inline-block;
+            animation: feePulse 0.35s ease-out;
+        }
+
+        .timer-text {
+            font-size: 12px;
+            color: var(--accent-blue);
+            margin-top: 4px;
+            display: block;
+            font-weight: 500;
+        }
+
+        .map-legend {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-bottom: 14px;
+            font-size: 11px;
+        }
+
+        .legend-dot {
+            width: 10px; height: 10px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-right: 4px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            color: var(--text-secondary);
+        }
+
+        .theme-toggle-wrap {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 12px;
+        }
+
+        .theme-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--app-card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--app-border);
+            border-radius: 999px;
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s, background-color 0.25s ease, color 0.25s ease;
+            font-family: 'Pretendard', sans-serif;
+        }
+
+        .theme-toggle-btn:active { transform: scale(0.96); }
+        .theme-toggle-btn i { color: var(--accent-blue); }
+
+        @keyframes starPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+
+        .star-pop { animation: starPop 0.25s ease-out; }
+
+        body.light-mode .app-header,
+        body.light-mode .app-header h1,
+        body.light-mode .app-header p { color: #0F172A; }
+
+        body.light-mode .app-card,
+        body.light-mode .stats-map-card,
+        body.light-mode .parking-result-card { box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04); }
+
+        /* ── 결제 내역 조회 CSS ── */
+        .history-filter {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .filter-btn {
+            flex: 1;
+            padding: 8px;
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            color: var(--text-secondary);
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .filter-btn.active {
+            background: rgba(56,189,248,0.15);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+        .history-item {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-date { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+        .history-name { font-size: 14px; font-weight: bold; color: var(--text-primary); }
+        .history-amount { font-size: 15px; font-weight: 800; color: var(--accent-blue); }
+
+        /* ── 카드 입력 필드 그룹 CSS ── */
+        .card-input-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .card-input-row .auth-input {
+            margin-bottom: 0;
+            text-align: center;
+            padding: 12px;
+            letter-spacing: 2px;
+        }
+
+        /* ══════════════════════════════
+           출차 카운트다운 카드 (홈 인라인)
+           ══════════════════════════════ */
+        .checkout-card {
+            background: var(--app-card-bg);
+            border: 1px solid rgba(52,211,153,0.35);
+            border-left: 4px solid var(--accent-green);
+            border-radius: 18px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            animation: fadeInApp 0.4s ease-out;
+        }
+
+        .checkout-card-header {
+            background: rgba(52,211,153,0.08);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(52,211,153,0.15);
+        }
+
+        .checkout-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent-green);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .checkout-parking-name {
+            font-size: 11px;
+            color: var(--text-secondary);
+            max-width: 60%;
+            text-align: right;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .checkout-body {
+            padding: 20px 16px 16px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* 링 타이머 */
+        .checkout-ring-wrap {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            flex-shrink: 0;
+        }
+
+        .checkout-svg {
+            width: 100px;
+            height: 100px;
+            transform: rotate(-90deg);
+        }
+
+        .co-track {
+            fill: none;
+            stroke: rgba(52,211,153,0.12);
+            stroke-width: 8;
+        }
+
+        .co-bar {
+            fill: none;
+            stroke: var(--accent-green);
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 314.2;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear, stroke 0.5s ease;
+            filter: drop-shadow(0 0 5px rgba(52,211,153,0.5));
+        }
+
+        .co-bar.co-urgent  { stroke: var(--accent-yellow); filter: drop-shadow(0 0 5px rgba(251,191,36,0.5)); }
+        .co-bar.co-critical { stroke: var(--accent-red); filter: drop-shadow(0 0 5px rgba(244,63,94,0.5)); animation: coPulse 0.9s ease-in-out infinite alternate; }
+
+        @keyframes coPulse { from { opacity:1; } to { opacity:0.45; } }
+
+        .checkout-ring-center {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .co-time {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--accent-green);
+            line-height: 1;
+            letter-spacing: -0.5px;
+            transition: color 0.5s;
+        }
+
+        .co-time.co-urgent   { color: var(--accent-yellow); }
+        .co-time.co-critical { color: var(--accent-red); }
+
+        .co-label {
+            font-size: 9px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            font-weight: 600;
+        }
+
+        /* 상태 메시지 영역 */
+        .co-status {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .co-status i {
+            font-size: 24px;
+            color: var(--accent-green);
+            transition: color 0.5s;
+        }
+
+        .co-status i.co-urgent   { color: var(--accent-yellow); }
+        .co-status i.co-critical { color: var(--accent-red); }
+
+        #co-msg {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .co-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .checkout-done-btn {
+            width: calc(100% - 32px);
+            margin: 0 16px 16px;
+            padding: 13px;
+            background: rgba(52,211,153,0.12);
+            border: 1px solid rgba(52,211,153,0.4);
+            color: var(--accent-green);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-family: 'Pretendard', sans-serif;
+            box-sizing: border-box;
+        }
+
+        .checkout-done-btn:active { background: rgba(52,211,153,0.22); transform: scale(0.98); }
+
+        /* ══════════════════════════════
+           반응형 레이아웃
+           ══════════════════════════════ */
+
+        /* 확대/축소 방지 */
+        * { touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; }
+        input, textarea {
+            touch-action: auto;
+            -webkit-user-select: text; user-select: text;
+            font-size: 16px !important;
+        }
+
+        /* ── 모바일 기본 (< 600px) ── */
+        @media (max-width: 599px) {
+            .app-main { padding: 16px; }
+            .checkout-body { gap: 14px; }
+            .checkout-ring-wrap { width: 90px; height: 90px; }
+            .checkout-svg { width: 90px; height: 90px; }
+            .co-time { font-size: 20px; }
+        }
+
+        /* ── 소형 폰 (≤ 360px) ── */
+        @media (max-width: 360px) {
+            .app-header h1 { font-size: 15px; }
+            .app-main { padding: 12px; }
+            .an-item { font-size: 9px; }
+            .an-item i { font-size: 17px; }
+            .pay-btn { font-size: 13px; padding: 12px; }
+            .app-card { padding: 14px; }
+            .fav-stat-val { font-size: 14px; }
+            .checkout-ring-wrap { width: 78px; height: 78px; }
+            .checkout-svg { width: 78px; height: 78px; }
+            .co-time { font-size: 17px; }
+            #co-msg { font-size: 12px; }
+        }
+
+        /* ── 태블릿 / 웹 (≥ 600px) ── */
+        @media (min-width: 600px) {
+            body {
+                display: flex;
+                justify-content: center;
+                align-items: stretch;
+                background-color: #060D1A;
+            }
+
+            .phone-wrapper {
+                max-width: 500px;
+                width: 100%;
+                height: 100dvh;
+                box-shadow: 0 0 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06);
+            }
+
+            .app-header {
+                padding-left: 24px;
+                padding-right: 24px;
+            }
+            .app-header h1 { font-size: 20px; }
+
+            .app-main { padding: 22px 24px; }
+
+            .an-item { font-size: 11px; }
+            .an-item i { font-size: 22px; }
+
+            /* 카운트다운 카드 웹에서 더 크게 */
+            .checkout-ring-wrap { width: 120px; height: 120px; }
+            .checkout-svg { width: 120px; height: 120px; }
+            .co-track, .co-bar { stroke-width: 9; }
+            .co-time { font-size: 26px; }
+            #co-msg { font-size: 14px; }
+        }
+
+        /* ── 큰 태블릿 / 데스크톱 (≥ 900px) ── */
+        @media (min-width: 900px) {
+            .phone-wrapper {
+                max-width: 480px;
+                border-radius: 40px;
+                height: 92dvh;
+                margin: auto 0;
+                overflow: hidden;
+                border: 8px solid rgba(255,255,255,0.06);
+            }
+
+            body {
+                align-items: center;
+            }
+
+            .app-header {
+                border-radius: 0;
+            }
+        }
+
+        /* ── 가로 모드 ── */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .app-header { padding-top: 10px; padding-bottom: 10px; }
+            .app-header h1 { font-size: 15px; }
+            .app-nav { height: 50px; }
+            .an-item i { font-size: 17px; margin-bottom: 2px; }
+            .an-item { font-size: 9px; }
+            .checkout-ring-wrap { width: 70px; height: 70px; }
+            .checkout-svg { width: 70px; height: 70px; }
+            .co-time { font-size: 15px; }
+        }
+
+        /* 핀치 줌 방지 */
+        /* ══════════════════════════════
+           관리자 전용 화면
+           ══════════════════════════════ */
+        #admin-app {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100dvh;
+            background: var(--app-bg);
+            display: none;
+            flex-direction: column;
+            z-index: 500;
+            overflow: hidden;
+        }
+
+        .admin-header {
+            background: linear-gradient(135deg, #1a237e, #283593);
+            padding: 20px 16px 14px;
+            padding-top: max(20px, calc(env(safe-area-inset-top) + 12px));
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .admin-header-left { display: flex; align-items: center; gap: 10px; }
+
+        .admin-badge {
+            background: rgba(255,193,7,0.2);
+            border: 1px solid rgba(255,193,7,0.5);
+            color: #FFC107;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.05em;
+        }
+
+        .admin-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: white;
+        }
+
+        .admin-logout-btn {
+            background: rgba(244,63,94,0.15);
+            border: 1px solid rgba(244,63,94,0.4);
+            color: #F43F5E;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Pretendard', sans-serif;
+        }
+
+        .admin-nav {
+            display: flex;
+            background: rgba(15,23,42,0.97);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            flex-shrink: 0;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            box-sizing: content-box;
+            height: 60px;
+        }
+
+        body.light-mode .admin-nav {
+            background: rgba(248,250,252,0.98);
+            border-top: 1px solid rgba(15,23,42,0.08);
+        }
+
+        .admin-nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 10px;
+            cursor: pointer;
+            gap: 4px;
+            transition: color 0.2s;
+        }
+
+        .admin-nav-item i { font-size: 20px; }
+        .admin-nav-item.active { color: #FFC107; }
+
+        .admin-main {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px;
+        }
+
+        .admin-main::-webkit-scrollbar { display: none; }
+
+        .admin-page { display: none; animation: fadeInApp 0.3s ease-out; }
+        .admin-page.active { display: block; }
+
+        /* 대시보드 통계 카드 */
+        .admin-stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .admin-stat-card {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .admin-stat-icon {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .admin-stat-val {
+            font-size: 26px;
+            font-weight: 900;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .admin-stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* 실시간 현황 바 */
+        .admin-occupancy-card {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .admin-occ-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .admin-occ-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .admin-occ-count {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .admin-occ-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        body.light-mode .admin-occ-bar { background: rgba(15,23,42,0.08); }
+
+        .admin-occ-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s ease;
+        }
+
+        .admin-occ-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        /* 관리자 섹션 타이틀 */
+        .admin-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin: 16px 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 정기권 설정 카드 */
+        .season-setting-card {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .season-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .season-card-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .season-card-addr {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .season-save-btn {
+            background: rgba(56,189,248,0.12);
+            border: 1px solid rgba(56,189,248,0.35);
+            color: var(--accent-blue);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Pretendard', sans-serif;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+
+        .season-save-btn:active { background: rgba(56,189,248,0.22); transform: scale(0.96); }
+
+        .season-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .season-input-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            width: 55px;
+            flex-shrink: 0;
+            font-weight: 600;
+        }
+
+        .season-input {
+            flex: 1;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--app-border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 700;
+            outline: none;
+            font-family: 'Pretendard', sans-serif;
+            box-sizing: border-box;
+            font-size: 16px !important;
+        }
+
+        body.light-mode .season-input { background: rgba(15,23,42,0.04); }
+
+        .season-input-unit {
+            font-size: 11px;
+            color: var(--text-secondary);
+            width: 28px;
+            flex-shrink: 0;
+        }
+
+        /* 운영시간 설정 */
+        .hours-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .hours-input {
+            flex: 1;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--app-border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: var(--text-primary);
+            font-size: 16px !important;
+            font-weight: 700;
+            outline: none;
+            font-family: 'Pretendard', sans-serif;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .hours-input { background: rgba(15,23,42,0.04); }
+
+        /* 입출차 로그 */
+        .log-item {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .log-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .log-icon.entry { background: rgba(52,211,153,0.15); color: var(--accent-green); }
+        .log-icon.exit  { background: rgba(244,63,94,0.15);  color: var(--accent-red); }
+
+        .log-info { flex: 1; min-width: 0; }
+        .log-carnum { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+        .log-detail { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+        .log-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        /* 공지사항 */
+        .notice-input-area {
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .notice-textarea {
+            width: 100%;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--app-border);
+            border-radius: 10px;
+            padding: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'Pretendard', sans-serif;
+            outline: none;
+            resize: none;
+            box-sizing: border-box;
+            min-height: 80px;
+            margin-bottom: 10px;
+            -webkit-user-select: text;
+            user-select: text;
+            touch-action: auto;
+        }
+
+        body.light-mode .notice-textarea { background: rgba(15,23,42,0.04); }
+
+        .notice-item {
+            background: rgba(255,193,7,0.08);
+            border: 1px solid rgba(255,193,7,0.25);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+        }
+
+        .notice-item-text {
+            font-size: 13px;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+
+        .notice-item-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .notice-del-btn {
+            background: rgba(244,63,94,0.1);
+            border: none;
+            color: var(--accent-red);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            cursor: pointer;
+            font-family: 'Pretendard', sans-serif;
+        }
+
+        /* 토스트 알림 */
+        .admin-toast {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(30,41,59,0.95);
+            color: #F8FAFC;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s, transform 0.3s;
+            z-index: 9999;
+            white-space: nowrap;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .admin-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* 관리자 맵 */
+        .admin-map-select {
+            width: 100%;
+            background: var(--app-card-bg);
+            border: 1px solid var(--app-border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'Pretendard', sans-serif;
+            outline: none;
+            margin-bottom: 14px;
+            font-size: 16px !important;
+            -webkit-user-select: auto;
+            touch-action: auto;
+        }
+
+        html { touch-action: manipulation; }
+    </style>
+</head>
+<body>
+
+<div class="phone-wrapper">
+
+    <div id="screen-fade-overlay"></div>
+
+    <!-- 푸시 알림 -->
+    <div id="push-notification">
+        <div style="background:#3F51B5; width:35px; height:35px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:white;">
+            <i class="fas fa-comment-dots"></i>
+        </div>
+        <div style="flex:1;">
+            <div style="font-size:11px; font-weight:bold; color:#333;">메시지</div>
+            <div style="font-size:13px; color:#555;">인증번호 [<span id="push-code" style="font-weight:bold; color:#000;">0000</span>]를 입력해주세요.</div>
+        </div>
+    </div>
+
+    <!-- 로그인 화면 -->
+    <div id="pg-login" class="auth-screen">
+        <div style="font-size:40px; color:#3F51B5; margin-bottom:20px;"><i class="fas fa-parking"></i></div>
+        <h2 style="color:var(--text-primary); margin-bottom:10px;">Smart Parking</h2>
+        <div id="login-msg" class="status-msg"></div>
+        <input type="text" id="login-id" class="auth-input" placeholder="이메일 아이디" />
+        <input type="password" id="login-pw" class="auth-input" placeholder="비밀번호" />
+        <button class="pay-btn" onclick="doLogin()">로그인</button>
+        <button style="margin-top:20px; color:var(--text-secondary); background:none; border:none; cursor:pointer;" onclick="showSignup()">회원가입</button>
+    </div>
+
+    <!-- 회원가입 화면 -->
+    <div id="pg-signup" class="auth-screen" style="display:none;">
+        <h2 style="color:var(--text-primary); margin-bottom:10px;">회원가입</h2>
+        <div id="signup-msg" class="status-msg"></div>
+        <input type="text" id="join-name" class="auth-input" placeholder="이름" />
+        <div class="verify-row">
+            <input type="text" id="join-phone" class="auth-input" placeholder="전화번호" maxlength="13" style="margin-bottom:0;" />
+            <button class="verify-btn" onclick="sendSMS('join')">인증 번호 받기</button>
+        </div>
+        <div id="sms-input-area" style="display:none; width:100%;">
+            <input type="text" id="join-otp" class="auth-input" placeholder="인증번호 4자리 입력" maxlength="4" />
+        </div>
+        <div class="rrn-container">
+            <input type="text" id="join-rrn1" class="auth-input" placeholder="주민번호 앞자리" maxlength="6" />
+            <span style="color:var(--text-primary)">-</span>
+            <input type="text" id="join-rrn2" class="auth-input" placeholder="&#9679;" maxlength="1" style="width:55px; text-align:center;" />
+            <span style="color:var(--text-secondary); letter-spacing:2px; font-size:18px;">&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;</span>
+        </div>
+        <input type="text" id="join-email" class="auth-input" placeholder="이메일(아이디)" />
+        <input type="password" id="join-pw" class="auth-input" placeholder="비밀번호" />
+        <button class="pay-btn" onclick="validateSignup()">가입하기</button>
+        <button style="margin-top:10px; color:var(--text-secondary); background:none; border:none; cursor:pointer;" onclick="hideSignup()">취소</button>
+    </div>
+
+    <!-- 가입 완료 화면 -->
+    <div id="pg-signup-done" class="auth-screen" style="display:none; text-align:center;">
+        <i class="fas fa-check-circle" style="font-size:60px; color:var(--accent-green); margin-bottom:20px;"></i>
+        <h2 style="color:var(--text-primary); margin-bottom:10px;">가입 완료!</h2>
+        <p style="color:var(--text-secondary); font-size:14px; margin-bottom:30px;">
+            스마트 주차장의 회원이 되신 것을<br />
+            진심으로 환영합니다!
+        </p>
+        <button class="pay-btn" onclick="goToLogin()">로그인 화면으로 이동</button>
+    </div>
+
+    <!-- 로그인 스플래시 화면 -->
+    <div id="pg-splash" style="display:none;">
+        <div class="splash-logo-wrap">
+            <div class="splash-icon"><i class="fas fa-parking"></i></div>
+            <div class="splash-brand">Smart Parking</div>
+            <div class="splash-tagline" id="splash-tagline">복잡한 주차, 이제 간단하게</div>
+        </div>
+        <div class="splash-dots">
+            <div class="splash-dot"></div>
+            <div class="splash-dot"></div>
+            <div class="splash-dot"></div>
+        </div>
+    </div>
+
+    <!-- 메인 앱 -->
+    <div class="app-screen-container" id="main-app" style="display:none;">
+        <div class="app-content">
+            <div class="app-header">
+                <h1 id="app-title">홈</h1>
+            </div>
+
+            <div class="app-main">
+
+                <!-- 홈 -->
+                <div id="pg-home" class="app-page active">
+                    <div class="section-label" style="margin-bottom:10px;">
+                        <i class="fas fa-star" style="color:var(--accent-yellow);"></i> 즐겨찾기 주차장 현황
+                    </div>
+                    <div id="home-fav-list"></div>
+                </div>
+
+                <!-- 맵 -->
+                <div id="pg-map" class="app-page">
+                    <div class="map-legend">
+                        <div class="legend-item">
+                            <span class="legend-dot" style="background:rgba(52,211,153,0.3); border:1px solid var(--accent-green);"></span>빈자리
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot" style="background:rgba(244,63,94,0.3); border:1px solid var(--accent-red);"></span>주차중
+                        </div>
+                    </div>
+                    <div class="map-parking-title" id="map-parking-title">
+                        <i class="fas fa-map-marker-alt" style="color:var(--accent-blue);"></i>
+                        <span id="map-parking-name-label">-</span>
+                        <span id="map-current-badge" class="map-current-badge" style="display:none;">현재 주차 중</span>
+                    </div>
+                    <div class="parking-grid" id="app-map-grid"></div>
+                </div>
+
+                <!-- 플레이스 -->
+                <div id="pg-place" class="app-page">
+                    <div class="place-search-bar">
+                        <input type="text" id="place-search-input" class="place-search-input" placeholder="주차장 이름 또는 지역 검색" />
+                        <button class="place-search-btn" onclick="searchPlace()"><i class="fas fa-search"></i></button>
+                    </div>
+                    <div id="place-results"></div>
+                </div>
+
+                <!-- 내 정보 -->
+                <div id="pg-profile" class="app-page">
+                    <div class="theme-toggle-wrap">
+                        <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()">
+                            <i class="fas fa-sun"></i>
+                            <span>화이트모드</span>
+                        </button>
+                    </div>
+
+                    <div class="profile-container">
+                        <div class="profile-img"><i class="fas fa-user"></i></div>
+                        <h2 class="profile-name" id="user-name">-</h2>
+                        <p style="font-size:13px; color:var(--text-secondary); margin-top:5px;" id="user-email">-</p>
+                        <button onclick="openLogoutModal()" style="margin-top:10px; background:transparent; border:1px solid var(--accent-red); color:var(--accent-red); padding:5px 15px; border-radius:15px; font-size:11px; cursor:pointer;">로그아웃</button>
+                    </div>
+
+                    <button class="manage-vehicle-btn" onclick="openManageVehicle()">
+                        <i class="fas fa-car-alt"></i> 내 차량 관리
+                    </button>
+                    <button class="manage-vehicle-btn" onclick="openManageCard()">
+                        <i class="fas fa-credit-card"></i> 결제 카드 관리
+                    </button>
+                    <button class="manage-vehicle-btn" onclick="openPaymentHistory()">
+                        <i class="fas fa-receipt"></i> 결제 내역 조회
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- 하단 네비 (검색 탭 제거) -->
+            <div class="app-nav">
+                <div class="an-item active" onclick="appNav('home')"><i class="fas fa-home"></i>홈</div>
+                <div class="an-item" onclick="appNav('map')"><i class="fas fa-map"></i>맵</div>
+                <div class="an-item" onclick="appNav('place')"><i class="fas fa-map-marker-alt"></i>플레이스</div>
+                <div class="an-item" onclick="appNav('profile')"><i class="fas fa-user"></i>내정보</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 정산 바텀시트 -->
+    <div class="pay-sheet-overlay" id="pay-sheet-overlay" onclick="handleOverlayClick(event)">
+        <div class="pay-sheet" id="pay-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">사전 정산</div>
+            <div class="pay-receipt">
+                <div class="pay-row"><span>차량번호</span><b style="color:var(--text-primary)" id="sheet-car-num">-</b></div>
+                <div class="pay-row"><span>입차시간</span><span id="sheet-in-time">-</span></div>
+                <div class="pay-row"><span>이용시간</span><span id="sheet-duration">-</span></div>
+                <div class="pay-row total"><span>결제금액</span><span style="color:#818CF8" id="sheet-total-fee">0원</span></div>
+            </div>
+            <div class="sheet-card-info">
+                <i id="sheet-bank-icon" class="fab fa-cc-visa" style="font-size:24px; color:var(--accent-blue);"></i>
+                <div style="flex:1;">
+                    <div style="font-size:14px; font-weight:bold; color:var(--text-primary);" id="sheet-bank-name">-</div>
+                    <div style="font-size:11px; color:var(--text-secondary);" id="sheet-card-mask">-</div>
+                </div>
+                <button id="sheet-card-change-btn" class="sheet-card-change-btn" onclick="handleChangeCard()">변경</button>
+            </div>
+            <button id="btn-sheet-pay" class="pay-btn" onclick="doSheetPay()">결제하기</button>
+        </div>
+    </div>
+
+    <!-- ★ 로그아웃 확인 모달 ★ -->
+    <div class="logout-modal-overlay" id="logout-modal-overlay">
+        <div class="logout-modal">
+            <div class="logout-modal-icon"><i class="fas fa-sign-out-alt"></i></div>
+            <div class="logout-modal-title">로그아웃 하시겠습니까?</div>
+            <div class="logout-modal-sub">로그아웃하면 로그인 화면으로<br/>이동합니다.</div>
+            <div class="logout-modal-btns">
+                <button class="logout-no-btn" onclick="closeLogoutModal()">아니오</button>
+                <button class="logout-yes-btn" onclick="confirmLogout()">예</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 내 차량 관리 서브 페이지 -->
+    <div class="sub-page-overlay" id="manage-vehicle-page">
+        <div class="sub-page-header">
+            <button class="sub-back-btn" onclick="closeManageVehicle()"><i class="fas fa-arrow-left"></i></button>
+            <div class="sub-page-title">내 차량 관리</div>
+        </div>
+        <div class="sub-page-body" id="manage-vehicle-body"></div>
+    </div>
+
+    <!-- 차량 상세 서브 페이지 (정기권 + 삭제) -->
+    <div class="sub-page-overlay" id="vehicle-detail-page">
+        <div class="sub-page-header">
+            <button class="sub-back-btn" onclick="closeVehicleDetail()"><i class="fas fa-arrow-left"></i></button>
+            <div class="sub-page-title" id="vehicle-detail-title">차량 상세</div>
+        </div>
+        <div class="sub-page-body" id="vehicle-detail-body"></div>
+    </div>
+
+    <!-- 차량 등록 서브 페이지 -->
+    <div class="sub-page-overlay" id="add-vehicle-page">
+        <div class="sub-page-header">
+            <button class="sub-back-btn" onclick="closeAddVehicle()"><i class="fas fa-arrow-left"></i></button>
+            <div class="sub-page-title">차량 등록</div>
+        </div>
+        <div class="sub-page-body">
+            <div id="add-vehicle-msg" class="status-msg" style="text-align:left; margin-bottom:12px;"></div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:6px; font-weight:600; margin-top:6px;">차량 번호</div>
+            <input type="text" id="av-carnum" class="auth-input" placeholder="예: 123가4567" style="margin-bottom:20px;" />
+            <button class="pay-btn" onclick="submitAddVehicle()">차량 등록</button>
+        </div>
+    </div>
+
+    <!-- 결제 카드 관리 서브 페이지 (다중 삭제 지원) -->
+    <div class="sub-page-overlay" id="manage-card-page">
+        <div class="sub-page-header">
+            <button class="sub-back-btn" onclick="closeManageCard()"><i class="fas fa-arrow-left"></i></button>
+            <div class="sub-page-title">결제 카드 관리</div>
+        </div>
+        <div class="sub-page-body" id="manage-card-body">
+            <!-- 동적으로 렌더링 -->
+        </div>
+    </div>
+
+    <!-- 카드 등록 서브 페이지 (숫자만 입력 지원) -->
+    <div class="sub-page-overlay" id="add-card-page">
+        <div class="sub-page-header">
+            <button class="sub-back-btn" onclick="closeAddCard()"><i class="fas fa-arrow-left"></i></button>
+            <div class="sub-page-title">카드 등록</div>
+        </div>
+        <div class="sub-page-body">
+            <div id="add-card-msg" class="status-msg" style="text-align:left; margin-bottom:8px;"></div>
+            
+            <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px; font-weight:600;">카드 번호 16자리</div>
+            <div class="card-input-row">
+                <input type="text" id="c-num1" class="auth-input" maxlength="4" placeholder="1234" oninput="this.value=this.value.replace(/[^0-9]/g,''); autoFocusNext(this, 'c-num2')" />
+                <input type="password" id="c-num2" class="auth-input" maxlength="4" placeholder="****" oninput="this.value=this.value.replace(/[^0-9]/g,''); autoFocusNext(this, 'c-num3')" />
+                <input type="password" id="c-num3" class="auth-input" maxlength="4" placeholder="****" oninput="this.value=this.value.replace(/[^0-9]/g,''); autoFocusNext(this, 'c-num4')" />
+                <input type="text" id="c-num4" class="auth-input" maxlength="4" placeholder="5678" oninput="this.value=this.value.replace(/[^0-9]/g,''); autoFocusNext(this, 'c-exp-m')" />
+            </div>
+
+            <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px; font-weight:600;">유효 기간</div>
+            <div class="card-input-row" style="margin-bottom:14px; max-width:180px;">
+                <input type="text" id="c-exp-m" class="auth-input" maxlength="2" placeholder="MM" oninput="this.value=this.value.replace(/[^0-9]/g,''); autoFocusNext(this, 'c-exp-y')" />
+                <input type="text" id="c-exp-y" class="auth-input" maxlength="2" placeholder="YY" oninput="this.value=this.value.replace(/[^0-9]/g,''); autoFocusNext(this, 'c-cvc')" />
+            </div>
+
+            <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px; font-weight:600;">CVC 번호 3자리</div>
+            <input type="password" id="c-cvc" class="auth-input" maxlength="3" placeholder="***" style="margin-bottom:14px; max-width:180px;" oninput="this.value=this.value.replace(/[^0-9]/g,''); autoFocusNext(this, 'c-pw')" />
+
+            <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px; font-weight:600;">비밀번호 4자리</div>
+            <input type="password" id="c-pw" class="auth-input" maxlength="4" placeholder="****" style="margin-bottom:20px; max-width:180px;" oninput="this.value=this.value.replace(/[^0-9]/g,'');" />
+
+            <button class="pay-btn" onclick="submitAddCard()">카드 등록하기</button>
+        </div>
+    </div>
+
+    <!-- 결제 내역 서브 페이지 -->
+    <div class="sub-page-overlay" id="payment-history-page">
+        <div class="sub-page-header">
+            <button class="sub-back-btn" onclick="closePaymentHistory()"><i class="fas fa-arrow-left"></i></button>
+            <div class="sub-page-title">결제 내역 조회</div>
+        </div>
+        <div class="sub-page-body">
+            <div class="history-filter">
+                <button class="filter-btn active" onclick="renderPaymentHistory(3)" id="filter-btn-3">3개월</button>
+                <button class="filter-btn" onclick="renderPaymentHistory(6)" id="filter-btn-6">6개월</button>
+                <button class="filter-btn" onclick="renderPaymentHistory(12)" id="filter-btn-12">1년</button>
+            </div>
+            <div id="payment-history-list">
+                <!-- 동적으로 내역 렌더링 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 삭제 확인 모달 -->
+    <div class="confirm-modal-overlay" id="confirm-modal-overlay">
+        <div class="confirm-modal">
+            <div class="confirm-modal-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="confirm-modal-text" id="confirm-modal-msg">삭제하시겠습니까?</div>
+            <div class="confirm-modal-btns">
+                <button class="confirm-no-btn" onclick="closeConfirmModal()">아니오</button>
+                <button class="confirm-yes-btn" onclick="executeDelete()">네</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div class="admin-toast" id="admin-toast"></div>
+
+    <!-- ════════════════════════════════
+         관리자 전용 앱
+         ════════════════════════════════ -->
+    <div id="admin-app">
+        <div class="admin-header">
+            <div class="admin-header-left">
+                <span class="admin-badge">ADMIN</span>
+                <span class="admin-title" id="admin-title">대시보드</span>
+            </div>
+            <button class="admin-logout-btn" onclick="adminLogout()">
+                <i class="fas fa-sign-out-alt"></i> 로그아웃
+            </button>
+        </div>
+
+        <div class="admin-main">
+            <!-- 대시보드 -->
+            <div id="adpg-dashboard" class="admin-page active">
+                <div class="admin-stat-grid">
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon" style="color:var(--accent-blue)"><i class="fas fa-car"></i></div>
+                        <div class="admin-stat-val" id="adst-total-occ">0</div>
+                        <div class="admin-stat-label">현재 주차 중</div>
+                    </div>
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon" style="color:var(--accent-green)"><i class="fas fa-parking"></i></div>
+                        <div class="admin-stat-val" id="adst-total-free">0</div>
+                        <div class="admin-stat-label">전체 빈자리</div>
+                    </div>
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon" style="color:var(--accent-yellow)"><i class="fas fa-sign-in-alt"></i></div>
+                        <div class="admin-stat-val" id="adst-today-rev">0</div>
+                        <div class="admin-stat-label">금일 입차</div>
+                    </div>
+                    <div class="admin-stat-card">
+                        <div class="admin-stat-icon" style="color:var(--accent-purple)"><i class="fas fa-sign-out-alt"></i></div>
+                        <div class="admin-stat-val" id="adst-season-cnt">0</div>
+                        <div class="admin-stat-label">금일 출차</div>
+                    </div>
+                </div>
+                <div class="admin-section-title"><i class="fas fa-chart-bar"></i> 주차장 점유율</div>
+                <div id="ad-occupancy-list"></div>
+            </div>
+
+            <!-- 맵 -->
+            <div id="adpg-map" class="admin-page">
+                <div style="text-align:center; font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:12px; padding:8px 12px; background:var(--app-card-bg); border:1px solid var(--app-border); border-radius:10px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                    <i class="fas fa-map-marker-alt" style="color:var(--accent-blue);"></i>
+                    대구가톨릭대학교 취창업관 주차장
+                    <span style="font-size:10px; background:rgba(52,211,153,0.15); color:var(--accent-green); padding:2px 8px; border-radius:20px; font-weight:600;">관리 중</span>
+                </div>
+                <div style="font-size:11px; color:var(--text-secondary); text-align:center; margin-bottom:12px;">슬롯을 탭하면 빈자리/주차중을 전환할 수 있습니다</div>
+                <div class="map-legend">
+                    <div class="legend-item"><span class="legend-dot" style="background:rgba(52,211,153,0.3); border:1px solid var(--accent-green);"></span>빈자리</div>
+                    <div class="legend-item"><span class="legend-dot" style="background:rgba(244,63,94,0.3); border:1px solid var(--accent-red);"></span>주차중</div>
+                </div>
+                <div class="parking-grid" id="admin-map-grid"></div>
+            </div>
+
+            <!-- 정기권 설정 -->
+            <div id="adpg-season" class="admin-page">
+                <div class="admin-section-title"><i class="fas fa-ticket-alt"></i> 주차장별 정기권 금액 설정</div>
+                <div id="ad-season-list"></div>
+            </div>
+
+            <!-- 입출차 로그 -->
+            <div id="adpg-log" class="admin-page">
+                <div class="admin-section-title"><i class="fas fa-list-alt"></i> 실시간 입출차 현황</div>
+                <div id="ad-log-list"></div>
+            </div>
+        </div>
+
+        <div class="admin-nav">
+            <div class="admin-nav-item active" onclick="adminNav('dashboard')"><i class="fas fa-tachometer-alt"></i><span>대시보드</span></div>
+            <div class="admin-nav-item" onclick="adminNav('map')"><i class="fas fa-map"></i><span>맵</span></div>
+            <div class="admin-nav-item" onclick="adminNav('season')"><i class="fas fa-ticket-alt"></i><span>정기권</span></div>
+            <div class="admin-nav-item" onclick="adminNav('log')"><i class="fas fa-list-alt"></i><span>입출차</span></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let generatedOTP = "";
+    let favorites = new Set();
+    let currentTheme = localStorage.getItem('smartParkingTheme') || 'dark';
+    let favExpanded = false;
+    
+    // 삭제 모드 관련 상태 변수
+    let pendingDeleteType = ''; 
+    let pendingDeleteIndex = -1;
+    let isCardDeleteMode = false;
+    let selectedCardIndices = new Set();
+
+    let timerInterval = null;
+    let loginTimestamp = null;
+    let lastFeeMin = -1;
+    let currentSelectedCardIndex = 0;
+
+    /* ── 관리자 계정 (doLogin보다 먼저 선언) ── */
+    const adminAccounts = {
+        'admin/777': { pw: '1234', name: '관리자', parkingName: '대구가톨릭대학교 취창업관 주차장' }
+    };
+    let currentAdmin = null;
+
+    const parkingDB = [
+        { name: "서울 시청 주차장", addr: "서울특별시 중구 세종대로 110", city: "서울",
+          total: 320, occ: 218, hours: "07:00~22:00", fee: "1,000원/30분",
+          seasons: ["월 55,000원", "분기 150,000원", "연 500,000원"],
+          mapPattern: [true, false, true, true, false, true, false, true, true, false] },
+        { name: "강남역 민영 주차장", addr: "서울특별시 강남구 테헤란로 101", city: "서울",
+          total: 480, occ: 461, hours: "24시간", fee: "1,500원/30분",
+          seasons: ["월 70,000원", "분기 195,000원"],
+          mapPattern: [true, true, true, true, false, true, true, true, true, true] },
+        { name: "대구 시청 주차장", addr: "대구광역시 중구 공평로 88", city: "대구",
+          total: 240, occ: 80, hours: "08:00~20:00", fee: "600원/30분",
+          seasons: ["월 30,000원", "분기 80,000원", "연 280,000원"],
+          mapPattern: [false, true, false, false, false, false, true, false, false, false] },
+        { name: "대구가톨릭대학교 취창업관 주차장", addr: "하양시 하양읍 금락리 5", city: "대구",
+          total: 50, occ: 30, hours: "07:30~21:00", fee: "무료",
+          seasons: ["학기 무료권 지원"],
+          mapPattern: [true, false, true, false, true, false, true, true, false, true] },
+        { name: "대구대학교 본관 주차장", addr: "경산시 진량읍 대구대로 201", city: "대구",
+          total: 560, occ: 392, hours: "07:00~22:00", fee: "500원/30분",
+          seasons: ["월 25,000원", "학기 60,000원"],
+          mapPattern: [true, true, false, true, true, true, false, true, true, false] },
+        { name: "부산역 광장 주차장", addr: "부산광역시 동구 중앙대로 206", city: "부산",
+          total: 380, occ: 304, hours: "24시간", fee: "1,200원/30분",
+          seasons: ["월 60,000원", "분기 165,000원"],
+          mapPattern: [true, true, true, false, true, true, true, false, true, true] },
+        { name: "해운대 해수욕장 공영주차장", addr: "부산광역시 해운대구 우동 620", city: "부산",
+          total: 850, occ: 340, hours: "06:00~24:00", fee: "800원/30분",
+          seasons: ["월 40,000원"],
+          mapPattern: [false, false, true, false, false, true, false, false, false, true] },
+        { name: "대전 시청 주차장", addr: "대전광역시 서구 둔산로 100", city: "대전",
+          total: 290, occ: 166, hours: "08:00~22:00", fee: "700원/30분",
+          seasons: ["월 35,000원", "분기 95,000원", "연 340,000원"],
+          mapPattern: [true, false, true, true, false, false, true, true, false, true] },
+        { name: "성심당 전용 주차장", addr: "대전광역시 중구 대종로 480", city: "대전",
+          total: 120, occ: 114, hours: "09:00~22:00", fee: "최초 30분 무료, 이후 500원/30분",
+          seasons: [],
+          mapPattern: [true, true, true, true, false, true, true, true, true, true] },
+        { name: "인천공항 제1터미널 주차장", addr: "인천광역시 중구 공항로 271", city: "인천",
+          total: 1800, occ: 1116, hours: "24시간", fee: "2,000원/30분",
+          seasons: ["월 90,000원", "분기 250,000원"],
+          mapPattern: [true, false, true, true, false, true, false, true, false, true] },
+        { name: "송도 센트럴파크 주차장", addr: "인천광역시 연수구 컨벤시아대로 160", city: "인천",
+          total: 420, occ: 168, hours: "07:00~23:00", fee: "900원/30분",
+          seasons: ["월 45,000원", "분기 120,000원", "연 420,000원"],
+          mapPattern: [false, true, false, false, true, false, true, false, false, false] },
+
+        /* ══════════════════════════════════════════
+           D5 주차장 — 실제 하드웨어 센서 연동 전용
+           · 총 8칸: 좌측 4칸 + 우측 4칸 마주보는 세로 구조
+           · 센서 ID: D5-L01~L04 (좌), D5-R01~R04 (우)
+           ══════════════════════════════════════════ */
+        {
+            name: "D5 주차장",
+            addr: "대구가톨릭대학교 하양캠퍼스 D5구역",
+            city: "대구",
+            total: 8,
+            occ: 0,
+            hours: "07:30~21:00",
+            fee: "무료",
+            seasons: [],
+
+            /*
+             * 슬롯 배치도 (세로 방향 / 마주보는 구조)
+             *
+             *  [좌측]   ROAD   [우측]
+             *  L01  ↕↕↕↕↕  R01
+             *  L02  ↕↕↕↕↕  R02
+             *  L03  ↕↕↕↕↕  R03
+             *  L04  ↕↕↕↕↕  R04
+             *
+             * DB 컬럼 예시:
+             *   sensor_id | position | side | row | occupied | updated_at
+             *   D5-L01    | 1        | L    | 1   | false    | ...
+             *   D5-R01    | 2        | R    | 1   | false    | ...
+             */
+            slots: [
+                /* 좌측 (L) — 위에서 아래 순서 */
+                { id: "D5-L01", label: "L1", side: "L", row: 1, occupied: false },
+                { id: "D5-L02", label: "L2", side: "L", row: 2, occupied: false },
+                { id: "D5-L03", label: "L3", side: "L", row: 3, occupied: false },
+                { id: "D5-L04", label: "L4", side: "L", row: 4, occupied: false },
+                /* 우측 (R) — 위에서 아래 순서 */
+                { id: "D5-R01", label: "R1", side: "R", row: 1, occupied: false },
+                { id: "D5-R02", label: "R2", side: "R", row: 2, occupied: false },
+                { id: "D5-R03", label: "R3", side: "R", row: 3, occupied: false },
+                { id: "D5-R04", label: "R4", side: "R", row: 4, occupied: false }
+            ],
+
+            /* mapPattern: 좌 4개 + 우 4개 순서로 반환 */
+            get mapPattern() {
+                const left  = this.slots.filter(s => s.side === 'L').map(s => s.occupied);
+                const right = this.slots.filter(s => s.side === 'R').map(s => s.occupied);
+                return [...left, ...right];
+            },
+
+            /* API 연동 메타데이터 */
+            api: {
+                endpoint: "/api/parking/d5/slots",  /* 실제 서버 URL로 교체 */
+                pollInterval: 3000,                  /* 3초마다 상태 조회 */
+                lastUpdated: null
+            }
+        }
+    ];
+
+    /* ── D5 주차장 센서 API 연동 함수 (DB 연결 후 활성화) ──
+     *
+     * 사용 방법:
+     * 1. d5.api.endpoint 를 실제 서버 주소로 변경
+     * 2. startD5Polling() 주석 해제
+     * 3. 서버 응답 형식:
+     *    {
+     *      "slots": [
+     *        { "id": "D5-S01", "occupied": false },
+     *        { "id": "D5-S02", "occupied": true },
+     *        ...
+     *      ]
+     *    }
+     */
+    function getD5() {
+        return parkingDB.find(p => p.name === 'D5 주차장');
+    }
+
+    /* D5 슬롯 상태를 API 응답으로 업데이트 */
+    function updateD5FromAPI(apiData) {
+        const d5 = getD5();
+        if (!d5 || !apiData.slots) return;
+        apiData.slots.forEach(sensorSlot => {
+            const slot = d5.slots.find(s => s.id === sensorSlot.id);
+            if (slot) slot.occupied = sensorSlot.occupied;
+        });
+        d5.occ = d5.slots.filter(s => s.occupied).length;
+        d5.api.lastUpdated = new Date();
+        /* 맵이 열려있으면 즉시 갱신 */
+        const activePage = document.getElementById('pg-map');
+        if (activePage && activePage.classList.contains('active')) renderAppMap();
+        const adminActivePage = document.getElementById('adpg-map');
+        if (adminActivePage && adminActivePage.classList.contains('active')) renderAdminMap();
+    }
+
+    /* D5 전용 맵 렌더링 — 4+4 세로 마주보는 구조 */
+    function renderD5Map(gridEl) {
+        const d5 = getD5();
+        gridEl.innerHTML = '';
+        gridEl.style.gridTemplateColumns = '1fr 48px 1fr';
+
+        const leftSlots  = d5.slots.filter(s => s.side === 'L');
+        const rightSlots = d5.slots.filter(s => s.side === 'R');
+
+        const makeCol = (slots) => {
+            const col = document.createElement('div');
+            col.className = 'p-col';
+            col.style.gridTemplateRows = `repeat(${slots.length}, 1fr)`;
+            slots.forEach(s => {
+                const el = document.createElement('div');
+                el.className = `p-slot${s.occupied ? ' occ' : ''}`;
+                el.title = s.id;
+                el.innerHTML = s.occupied
+                    ? `<i class="fas fa-car-side"></i><span style="font-size:8px;margin-top:2px;opacity:0.8">${s.id}</span>`
+                    : `<span style="font-weight:800">${s.label}</span><span style="font-size:8px;margin-top:1px;opacity:0.55">${s.id}</span>`;
+                col.appendChild(el);
+            });
+            return col;
+        };
+
+        const road = document.createElement('div');
+        road.className = 'p-road';
+        road.innerHTML = '<span>&#9660;</span><span style="font-size:9px; writing-mode:vertical-rl; letter-spacing:2px;">ROAD</span><span>&#9650;</span>';
+
+        gridEl.appendChild(makeCol(leftSlots));
+        gridEl.appendChild(road);
+        gridEl.appendChild(makeCol(rightSlots));
+    }
+
+    /*
+     * ══════════════════════════════════════════════
+     *  D5 센서 API 폴링 — DB/서버 연결 후 활성화
+     * ══════════════════════════════════════════════
+     *
+     * [서버 응답 형식 예시]
+     * GET /api/parking/d5/slots
+     * {
+     *   "slots": [
+     *     { "id": "D5-L01", "occupied": false },
+     *     { "id": "D5-L02", "occupied": true  },
+     *     { "id": "D5-L03", "occupied": false },
+     *     { "id": "D5-L04", "occupied": false },
+     *     { "id": "D5-R01", "occupied": true  },
+     *     { "id": "D5-R02", "occupied": false },
+     *     { "id": "D5-R03", "occupied": false },
+     *     { "id": "D5-R04", "occupied": false }
+     *   ]
+     * }
+     *
+     * [DB 테이블 예시]
+     * CREATE TABLE d5_slots (
+     *   sensor_id   VARCHAR(10) PRIMARY KEY,  -- 'D5-L01'
+     *   side        CHAR(1),                  -- 'L' or 'R'
+     *   row_num     INT,                      -- 1~4
+     *   occupied    BOOLEAN DEFAULT FALSE,
+     *   updated_at  TIMESTAMP
+     * );
+     *
+     * [활성화 방법]
+     * 1. d5.api.endpoint 를 실제 서버 주소로 변경
+     * 2. 아래 주석 해제
+     */
+    /*
+    function startD5Polling() {
+        const d5 = getD5();
+        setInterval(async () => {
+            try {
+                const res  = await fetch(d5.api.endpoint);
+                const data = await res.json();
+                updateD5FromAPI(data);
+            } catch(e) {
+                console.warn('D5 센서 API 연결 실패:', e);
+            }
+        }, d5.api.pollInterval);
+    }
+    startD5Polling();
+    */
+
+    /* 동적 결제 내역 생성 */
+    function generateMockHistory() {
+        const places = ["서울 시청 주차장", "강남역 민영 주차장", "대구 시청 주차장", "부산역 광장 주차장", "성심당 전용 주차장"];
+        const now = new Date();
+        let history = [];
+        for(let i=0; i<30; i++) {
+            const daysAgo = Math.floor(Math.random() * 365);
+            const mockDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+            const amt = (Math.floor(Math.random() * 15) + 1) * 1000;
+            history.push({ date: mockDate, place: places[Math.floor(Math.random() * places.length)], amount: amt });
+        }
+        history.sort((a,b) => b.date - a.date);
+        return history;
+    }
+
+    const users = {
+        'cr7@siuuu.com': {
+            name: '호날두', pw: '1234',
+            parking: '공학관 주차장',
+            stats: { total: 60, occ: 42, free: 18 },
+            cards: [
+                { bank: 'KB국민카드', num: '1234 **** **** ****', icon: 'fab fa-cc-visa' }
+            ],
+            vehicles: [
+                { num: '12가3456', desc: '일반 차량', seasonParking: ['서울 시청 주차장', '강남역 민영 주차장'] },
+                { num: '777무7777', desc: '일반 차량', seasonParking: [] }
+            ],
+            mapPattern: [true, false, true, true, false, false, true, false, true, false],
+            history: generateMockHistory()
+        },
+        'humba@liverpool.com': {
+            name: '제라드', pw: '1234',
+            parking: '안필드 지하주차장',
+            stats: { total: 40, occ: 25, free: 15 },
+            cards: [
+                { bank: '신한카드', num: '0808 **** **** ****', icon: 'fab fa-cc-mastercard' },
+                { bank: '현대카드', num: '4444 **** **** ****', icon: 'fab fa-cc-amex' }
+            ],
+            vehicles: [
+                { num: '08오0808', desc: '일반 차량', seasonParking: ['대전 시청 주차장'] },
+                { num: '150이2005', desc: '일반 차량', seasonParking: ['부산역 광장 주차장', '해운대 해수욕장 공영주차장'] }
+            ],
+            mapPattern: [false, true, true, false, true, true, false, false, true, false],
+            history: generateMockHistory()
+        },
+        'ms5@messi.com': {
+            name: '메시', pw: '1234',
+            parking: '대구가톨릭대학교 취창업관 주차장',
+            stats: { total: 16, occ: 8, free: 8 },
+            cards: [
+                { bank: '토스뱅크', num: '2468 **** **** ****', icon: 'fas fa-wallet' }
+            ],
+            vehicles: [
+                { num: '24라6802', desc: '일반 차량', seasonParking: ['대구가톨릭대학교 취창업관 주차장', '대구 시청 주차장'] }
+            ],
+            mapPattern: [true, true, false, false, true, false, true, false, false, true],
+            history: generateMockHistory()
+        }
+    };
+
+    let currentUser = null;
+    let currentMapParking = null;
+
+    /* ── 화면 전환 페이드 ── */
+    function fadeTransition(duration, callback) {
+        const overlay = document.getElementById('screen-fade-overlay');
+        overlay.style.background = getComputedStyle(document.documentElement)
+            .getPropertyValue('--app-bg').trim() || (currentTheme === 'dark' ? '#0F172A' : '#F8FAFC');
+        overlay.classList.add('fade-in');
+        setTimeout(() => {
+            if (callback) callback();
+            setTimeout(() => { overlay.classList.remove('fade-in'); }, duration * 0.5);
+        }, duration * 0.5);
+    }
+
+    /* ── 테마 ── */
+    function applyTheme(theme) {
+        currentTheme = theme;
+        document.body.classList.toggle('light-mode', theme === 'light');
+        localStorage.setItem('smartParkingTheme', theme);
+        updateThemeToggleUI();
+    }
+
+    function toggleTheme() { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); }
+
+    function updateThemeToggleUI() {
+        const btn = document.getElementById('theme-toggle-btn');
+        if (!btn) return;
+        btn.innerHTML = currentTheme === 'dark'
+            ? '<i class="fas fa-sun"></i><span>화이트모드</span>'
+            : '<i class="fas fa-moon"></i><span>다크모드</span>';
+    }
+
+    /* ── 즐겨찾기 연동 (플레이스 ↔ 홈) ── */
+    function togglePlaceFavorite(e, name, btn) {
+        e.stopPropagation(); 
+        toggleFavorite(name, btn);
+        searchPlace(); 
+    }
+
+    function toggleFavorite(name, btn) {
+        if (favorites.has(name)) {
+            favorites.delete(name);
+            if(btn) { btn.classList.remove('starred'); btn.innerHTML = '<i class="far fa-star"></i>'; }
+        } else {
+            favorites.add(name);
+            if(btn) { 
+                btn.classList.add('starred'); btn.innerHTML = '<i class="fas fa-star"></i>';
+                btn.classList.add('star-pop'); setTimeout(() => btn.classList.remove('star-pop'), 250);
+            }
+        }
+        syncStarState(name);
+        renderHomeFavorites();
+    }
+
+    function syncStarState(name) {
+        document.querySelectorAll('.place-card').forEach(card => {
+            const cardName = card.querySelector('.place-card-name')?.textContent;
+            if (cardName === name) {
+                const btn = card.querySelector('.star-btn');
+                if(!btn) return;
+                if (favorites.has(name)) {
+                    btn.classList.add('starred'); btn.innerHTML = '<i class="fas fa-star"></i>';
+                } else {
+                    btn.classList.remove('starred'); btn.innerHTML = '<i class="far fa-star"></i>';
+                }
+            }
+        });
+    }
+
+    function renderHomeFavorites() {
+        const list = document.getElementById('home-fav-list');
+        list.innerHTML = '';
+        if (favorites.size === 0) {
+            list.innerHTML = `
+                <div class="home-empty-fav">
+                    <i class="far fa-star"></i>
+                    <p>플레이스 탭에서 즐겨찾기를 추가하면<br/>여기서 실시간 현황을 확인할 수 있어요</p>
+                </div>`;
+            return;
+        }
+        const favArray = [...favorites];
+        const showAll = favExpanded || favArray.length <= 2;
+        const displayList = showAll ? favArray : favArray.slice(0, 2);
+        displayList.forEach(name => {
+            const p = parkingDB.find(x => x.name === name);
+            if (!p) return;
+            list.appendChild(makeFavCard(p));
+        });
+        if (favArray.length > 2) {
+            const moreBtn = document.createElement('button');
+            moreBtn.className = 'fav-more-btn';
+            if (!favExpanded) {
+                moreBtn.innerHTML = `<i class="fas fa-chevron-down"></i> 더보기 (${favArray.length - 2}개)`;
+                moreBtn.onclick = () => { favExpanded = true; renderHomeFavorites(); };
+            } else {
+                moreBtn.innerHTML = `<i class="fas fa-chevron-up"></i> 간략히 보기`;
+                moreBtn.onclick = () => { favExpanded = false; renderHomeFavorites(); };
+            }
+            list.appendChild(moreBtn);
+        }
+    }
+
+    function makeFavCard(p) {
+        const free = p.total - p.occ;
+        const fillPct = Math.round((p.occ / p.total) * 100);
+        let badgeClass = 'badge-open', badgeText = '여유';
+        if (fillPct >= 100) { badgeClass = 'badge-full'; badgeText = '만차'; }
+        else if (fillPct >= 80) { badgeClass = 'badge-busy'; badgeText = '혼잡'; }
+        let barColor = 'var(--accent-green)';
+        if (fillPct >= 100) barColor = 'var(--accent-red)';
+        else if (fillPct >= 80) barColor = 'var(--accent-yellow)';
+        const card = document.createElement('div');
+        card.className = 'fav-status-card';
+        card.onclick = () => goToMapWithParking(p); 
+        card.innerHTML = `
+            <div class="fav-card-header">
+                <div class="fav-card-name">${p.name}</div>
+                <span class="fav-card-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="place-slots-bar" style="margin-bottom:8px;">
+                <div class="slots-bar-track">
+                    <div class="slots-bar-fill" style="width:${fillPct}%; background:${barColor};"></div>
+                </div>
+                <span class="slots-bar-text">${fillPct}% 사용중</span>
+            </div>
+            <div class="fav-card-stats">
+                <div class="fav-stat-box">
+                    <div class="fav-stat-val">${p.total}</div>
+                    <div class="fav-stat-label">전체</div>
+                </div>
+                <div class="fav-stat-box">
+                    <div class="fav-stat-val" style="color:var(--accent-red)">${p.occ}</div>
+                    <div class="fav-stat-label">주차중</div>
+                </div>
+                <div class="fav-stat-box">
+                    <div class="fav-stat-val" style="color:var(--accent-green)">${free}</div>
+                    <div class="fav-stat-label">빈자리</div>
+                </div>
+            </div>`;
+        return card;
+    }
+
+    /* ── 플레이스 탭 ── */
+    function searchPlace() {
+        const keyword = document.getElementById('place-search-input').value.trim();
+        const container = document.getElementById('place-results');
+        container.innerHTML = '';
+        let list = keyword
+            ? parkingDB.filter(p => p.city.includes(keyword) || p.name.includes(keyword))
+            : parkingDB;
+        if (list.length === 0) {
+            container.innerHTML = '<p style="text-align:center; font-size:13px; color:var(--text-secondary); margin-top:20px;">검색 결과가 없습니다.</p>';
+            return;
+        }
+        list.forEach(p => container.appendChild(makePlaceCard(p)));
+    }
+
+    function makePlaceCard(p) {
+        const isFav = favorites.has(p.name);
+        const free = p.total - p.occ;
+        const fillPct = Math.round((p.occ / p.total) * 100);
+        let badgeClass = 'badge-open', badgeText = '여유';
+        if (fillPct >= 100) { badgeClass = 'badge-full'; badgeText = '만차'; }
+        else if (fillPct >= 80) { badgeClass = 'badge-busy'; badgeText = '혼잡'; }
+        let barColor = 'var(--accent-green)';
+        if (fillPct >= 100) barColor = 'var(--accent-red)';
+        else if (fillPct >= 80) barColor = 'var(--accent-yellow)';
+        
+        const seasonHTML = p.seasons && p.seasons.length > 0
+            ? `<div class="place-season-section">
+                <div class="place-season-title"><i class="fas fa-ticket-alt"></i> 정기권</div>
+                <div class="season-chips">${p.seasons.map(s => `<span class="season-chip">${s}</span>`).join('')}</div>
+               </div>` : '';
+        const card = document.createElement('div');
+        card.className = 'place-card';
+        card.onclick = () => goToMapWithParking(p);
+        
+        const starHTML = `
+            <button class="star-btn ${isFav ? 'starred' : ''}" style="margin-right:8px; margin-top:-2px;" onclick="togglePlaceFavorite(event, '${p.name}', this)">
+                <i class="${isFav ? 'fas' : 'far'} fa-star"></i>
+            </button>`;
+
+        card.innerHTML = `
+            <div class="place-card-top">
+                <div style="display:flex; align-items:flex-start;">
+                    ${starHTML}
+                    <div>
+                        <div class="place-card-name">${p.name}</div>
+                        <div class="place-card-addr">${p.addr}</div>
+                    </div>
+                </div>
+                <span class="place-avail-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="place-slots-bar">
+                <div class="slots-bar-track">
+                    <div class="slots-bar-fill" style="width:${fillPct}%; background:${barColor};"></div>
+                </div>
+                <span class="slots-bar-text">${free}/${p.total} 빈자리</span>
+            </div>
+            <div class="place-info-row">
+                <div class="place-info-item">
+                    <i class="fas fa-clock"></i>
+                    <div class="place-info-content">
+                        <div class="place-info-title">운영시간</div>
+                        <div class="place-info-value" style="font-size:11px;">${p.hours}</div>
+                    </div>
+                </div>
+                <div class="place-info-item">
+                    <i class="fas fa-won-sign"></i>
+                    <div class="place-info-content">
+                        <div class="place-info-title">요금</div>
+                        <div class="place-info-value" style="font-size:11px;">${p.fee}</div>
+                    </div>
+                </div>
+            </div>
+            ${seasonHTML}
+            <div style="display:flex; align-items:center; justify-content:flex-end; margin-top:8px; font-size:11px; color:var(--accent-blue); gap:4px;">
+                <i class="fas fa-map"></i> 맵에서 보기
+            </div>`;
+        return card;
+    }
+
+    function goToMapWithParking(p) {
+        currentMapParking = p;
+        appNav('map');
+    }
+
+    /* ── 타이머 / 요금 ── */
+    function calcElapsed() {
+        if (!loginTimestamp) return { diffSec: 0, diffMin: 0, fee: 0 };
+        const diffSec = Math.floor((Date.now() - loginTimestamp) / 1000);
+        const diffMin = Math.floor(diffSec / 60);
+        return { diffSec, diffMin, fee: diffMin * 100 };
+    }
+
+    function fmtHMS(diffSec) {
+        const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+        const s = String(diffSec % 60).padStart(2, '0');
+        return { h, m, s };
+    }
+
+    function updateRealTimeStatus() {
+        /* API/DB 연동 전: 요금·타이머 표시 없음 */
+        const overlay = document.getElementById('pay-sheet-overlay');
+        if (overlay && overlay.classList.contains('open')) {
+            /* 바텀시트가 열려있을 때만 이용시간 업데이트 */
+            if (!loginTimestamp) return;
+            const { diffSec } = calcElapsed();
+            const { h, m, s } = fmtHMS(diffSec);
+            const dur = document.getElementById('sheet-duration');
+            if (dur) dur.innerText = `${h}시간 ${m}분 ${s}초`;
+        }
+    }
+
+    function startTimer() {
+        /* API/DB 연동 전: 타이머 비활성화 */
+    }
+
+    function stopTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = null; loginTimestamp = null; lastFeeMin = -1;
+    }
+
+    /* ── 정산 바텀시트 ── */
+    function openPaySheet() {
+        const inDate = loginTimestamp ? new Date(loginTimestamp) : new Date();
+        const inTimeStr = String(inDate.getHours()).padStart(2,'0') + ':' + String(inDate.getMinutes()).padStart(2,'0');
+
+        const vNum = (currentUser.vehicles && currentUser.vehicles.length > 0) ? currentUser.vehicles[0].num : '-';
+        document.getElementById('sheet-car-num').innerText = vNum;
+        document.getElementById('sheet-in-time').innerText = inTimeStr;
+
+        const dur = document.getElementById('sheet-duration');
+        if (loginTimestamp) {
+            const { diffSec } = calcElapsed();
+            const { h, m, s } = fmtHMS(diffSec);
+            if (dur) dur.innerText = `${h}시간 ${m}분 ${s}초`;
+        } else {
+            if (dur) dur.innerText = '-';
+        }
+
+        /* 요금: API 연동 전 비표시 */
+        const feeEl = document.getElementById('sheet-total-fee');
+        if (feeEl) feeEl.innerText = 'API 연동 후 표시';
+
+        const btn = document.getElementById('btn-sheet-pay');
+        const changeBtn = document.getElementById('sheet-card-change-btn');
+
+        if (!currentUser.cards || currentUser.cards.length === 0) {
+            document.getElementById('sheet-bank-name').innerText = '등록된 결제 카드 없음';
+            document.getElementById('sheet-card-mask').innerText = '-';
+            document.getElementById('sheet-bank-icon').className = 'fas fa-credit-card';
+            btn.classList.add('done');
+            btn.innerText = '카드 등록 필요';
+            changeBtn.style.display = 'none';
+        } else {
+            if (currentSelectedCardIndex >= currentUser.cards.length) currentSelectedCardIndex = 0;
+            const pCard = currentUser.cards[currentSelectedCardIndex];
+            document.getElementById('sheet-bank-name').innerText = pCard.bank;
+            document.getElementById('sheet-card-mask').innerText = pCard.num;
+            document.getElementById('sheet-bank-icon').className = pCard.icon;
+            btn.classList.remove('done');
+            btn.innerText = '결제하기';
+            changeBtn.style.display = 'block';
+            changeBtn.innerText = currentUser.cards.length === 1 ? '카드 추가' : '카드 변경';
+        }
+
+        document.getElementById('pay-sheet-overlay').classList.add('open');
+    }
+
+    function handleChangeCard() {
+        if (!currentUser) return;
+        
+        if (currentUser.cards.length === 1) {
+            // 카드가 1장이면 등록 화면으로 바로 이동
+            closePaySheet();
+            openAddCard();
+        } else if (currentUser.cards.length === 2) {
+            // 카드가 2장이면 스와핑 토글
+            currentSelectedCardIndex = (currentSelectedCardIndex === 0) ? 1 : 0;
+            // UI 즉시 업데이트
+            const pCard = currentUser.cards[currentSelectedCardIndex];
+            document.getElementById('sheet-bank-name').innerText = pCard.bank;
+            document.getElementById('sheet-card-mask').innerText = pCard.num;
+            document.getElementById('sheet-bank-icon').className = pCard.icon;
+        }
+    }
+
+    function closePaySheet() { document.getElementById('pay-sheet-overlay').classList.remove('open'); }
+    function handleOverlayClick(e) {
+        if (e.target === document.getElementById('pay-sheet-overlay')) closePaySheet();
+    }
+
+    function doSheetPay() {
+        const btn = document.getElementById('btn-sheet-pay');
+        btn.innerText = '처리중...';
+        btn.classList.add('done');
+        setTimeout(() => {
+            closePaySheet();
+            // 홈 탭으로 이동 후 인라인 카운트다운 시작
+            appNav('home');
+            startCountdown();
+        }, 1000);
+    }
+
+    /* ══════════════════════════════
+       20분 출차 카운트다운 (홈 인라인)
+       ══════════════════════════════ */
+    let countdownInterval = null;
+    let countdownRemain = 20 * 60;
+    const CO_TOTAL = 20 * 60;
+    const CO_CIRC  = 2 * Math.PI * 50; // r=50 → ≈314.2
+
+    function startCountdown() {
+        countdownRemain = CO_TOTAL;
+        // 홈 카드 전환: 정산 카드 숨기고 카운트다운 카드 표시
+        document.getElementById('home-parking-card').style.display = 'none';
+        const coCard = document.getElementById('home-checkout-card');
+        coCard.style.display = 'block';
+        // 주차장 이름 표시
+        document.getElementById('checkout-parking-name').innerText =
+            (currentUser && currentUser.parking) ? currentUser.parking : '-';
+
+        updateCountdownUI();
+        if (countdownInterval) clearInterval(countdownInterval);
+        countdownInterval = setInterval(() => {
+            countdownRemain--;
+            if (countdownRemain <= 0) {
+                countdownRemain = 0;
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            updateCountdownUI();
+        }, 1000);
+    }
+
+    function stopCountdown() {
+        if (countdownInterval) clearInterval(countdownInterval);
+        countdownInterval = null;
+    }
+
+    function updateCountdownUI() {
+        const bar    = document.getElementById('co-bar');
+        const timeEl = document.getElementById('co-time');
+        const msgEl  = document.getElementById('co-msg');
+        const icon   = document.querySelector('.co-status i');
+        if (!bar || !timeEl) return;
+
+        const m = Math.floor(countdownRemain / 60);
+        const s = countdownRemain % 60;
+        timeEl.innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+        const pct = countdownRemain / CO_TOTAL;
+        bar.style.strokeDashoffset = CO_CIRC * (1 - pct);
+
+        // 상태 클래스 초기화
+        bar.classList.remove('co-urgent','co-critical');
+        timeEl.classList.remove('co-urgent','co-critical');
+        if (icon) icon.classList.remove('co-urgent','co-critical');
+
+        if (countdownRemain <= 0) {
+            timeEl.innerText = '00:00';
+            bar.classList.add('co-critical');
+            timeEl.classList.add('co-critical');
+            if (icon) { icon.classList.add('co-critical'); icon.className = 'fas fa-exclamation-triangle co-critical'; }
+            if (msgEl) msgEl.innerText = '출차 시간이 초과되었습니다!';
+            const doneBtn = document.getElementById('checkout-done-btn');
+            if (doneBtn) { doneBtn.style.borderColor = 'rgba(244,63,94,0.5)'; doneBtn.style.color = 'var(--accent-red)'; }
+        } else if (countdownRemain <= 5 * 60) {
+            bar.classList.add('co-critical'); timeEl.classList.add('co-critical');
+            if (icon) { icon.classList.add('co-critical'); icon.className = 'fas fa-exclamation-triangle co-critical'; }
+            if (msgEl) msgEl.innerText = '빨리 출차해 주세요!';
+        } else if (countdownRemain <= 10 * 60) {
+            bar.classList.add('co-urgent'); timeEl.classList.add('co-urgent');
+            if (icon) { icon.classList.add('co-urgent'); icon.className = 'fas fa-car-side co-urgent'; }
+            if (msgEl) msgEl.innerText = '출차 준비를 시작하세요';
+        } else {
+            if (icon) icon.className = 'fas fa-car-side';
+            if (msgEl) msgEl.innerText = '20분 내에 출차해 주세요';
+        }
+    }
+
+    function resetAfterCheckout() {
+        stopCountdown();
+        document.getElementById('home-checkout-card').style.display = 'none';
+        document.getElementById('home-parking-card').style.display = 'block';
+        loginTimestamp = Date.now();
+        appNav('home');
+    }
+
+    /* ── 내비게이션 ── */
+    function appNav(pid) {
+        document.querySelectorAll('.app-page').forEach(el => el.classList.remove('active'));
+        document.getElementById(`pg-${pid}`).classList.add('active');
+        document.querySelectorAll('.an-item').forEach(el => el.classList.remove('active'));
+        const idx = ['home', 'map', 'place', 'profile'].indexOf(pid);
+        if (idx !== -1) document.querySelectorAll('.an-item')[idx].classList.add('active');
+        const titles = { home: '홈', map: '주차장 맵', place: '플레이스', profile: '내 정보' };
+        document.getElementById('app-title').innerText = titles[pid] || '';
+        
+        if (pid === 'map') renderAppMap();
+        if (pid === 'place') { document.getElementById('place-search-input').value = ''; searchPlace(); }
+        if (pid === 'home') renderHomeFavorites();
+        
+        updateThemeToggleUI();
+        if (pid !== 'map') currentMapParking = null;
+    }
+
+    /* ── 로그인 스플래시 ── */
+    const splashTaglines = ['복잡한 주차, 이제 간단하게', '간편 결제로 더 편리하게'];
+
+    function showSplashThenApp() {
+        const splash = document.getElementById('pg-splash');
+        const taglineEl = document.getElementById('splash-tagline');
+        taglineEl.innerText = splashTaglines[Math.floor(Math.random() * splashTaglines.length)];
+        splash.style.display = 'flex';
+        setTimeout(() => {
+            splash.style.display = 'none';
+            document.getElementById('main-app').style.display = 'flex';
+            appNav('home');
+            loginTimestamp = Date.now();
+            applyTheme(currentTheme);
+        }, 2200);
+    }
+
+    /* ── 로그인 ── */
+    function doLogin() {
+        const id  = document.getElementById('login-id').value.trim();
+        const pw  = document.getElementById('login-pw').value;
+        const msgEl = document.getElementById('login-msg');
+
+        /* ── 관리자 계정 판별: admin/(숫자) ── */
+        if (/^admin\/\d+$/.test(id)) {
+            if (adminAccounts[id] && adminAccounts[id].pw === pw) {
+                currentAdmin = adminAccounts[id];
+                currentAdmin.id = id;
+                localStorage.setItem('sp_saved_id', id);
+                localStorage.setItem('sp_saved_pw', pw);
+                document.getElementById('pg-login').style.display = 'none';
+                msgEl.innerText = '';
+                showAdminApp();
+            } else {
+                msgEl.innerText = '관리자 아이디 또는 비밀번호가 틀렸습니다.';
+                msgEl.className = 'status-msg msg-error';
+            }
+            return;
+        }
+
+        /* ── 일반 사용자 로그인 ── */
+        if (users[id] && users[id].pw === pw) {
+            currentUser = users[id];
+            currentUser.email = id;
+            localStorage.setItem('sp_saved_id', id);
+            localStorage.setItem('sp_saved_pw', pw);
+            updateAppData();
+            document.getElementById('pg-login').style.display = 'none';
+            msgEl.innerText = '';
+            showSplashThenApp();
+            applyTheme(currentTheme);
+        } else {
+            msgEl.innerText = '아이디 또는 비밀번호가 틀렸습니다.';
+            msgEl.className = 'status-msg msg-error';
+        }
+    }
+
+    /* ── 로그아웃 모달 ── */
+    function openLogoutModal() { document.getElementById('logout-modal-overlay').classList.add('open'); }
+    function closeLogoutModal() { document.getElementById('logout-modal-overlay').classList.remove('open'); }
+    function confirmLogout() {
+        closeLogoutModal();
+        setTimeout(() => {
+            fadeTransition(600, () => { doLogout(); });
+        }, 120);
+    }
+
+    function doLogout() {
+        stopTimer();
+        currentUser = null;
+        favorites.clear();
+        favExpanded = false;
+        currentMapParking = null;
+        currentSelectedCardIndex = 0;
+        /* 저장된 로그인 정보 삭제 */
+        localStorage.removeItem('sp_saved_id');
+        localStorage.removeItem('sp_saved_pw');
+        document.getElementById('main-app').style.display = 'none';
+        document.getElementById('pg-login').style.display = 'flex';
+        document.getElementById('login-id').value = '';
+        document.getElementById('login-pw').value = '';
+        applyTheme(currentTheme);
+    }
+
+    /* ── 앱 데이터 업데이트 ── */
+    function updateAppData() {
+        const vNum = (currentUser.vehicles && currentUser.vehicles.length > 0) ? currentUser.vehicles[0].num : '-';
+        const carNumEl = document.getElementById('home-car-num');
+        if (carNumEl) carNumEl.innerText = vNum;
+        const parkingNameEl = document.getElementById('home-parking-name');
+        if (parkingNameEl) parkingNameEl.innerText = currentUser.parking;
+        const userNameEl = document.getElementById('user-name');
+        if (userNameEl) userNameEl.innerText = currentUser.name;
+        const userEmailEl = document.getElementById('user-email');
+        if (userEmailEl) userEmailEl.innerText = currentUser.email;
+    }
+
+    /* ── 내 차량 관리 (목록) ── */
+    function openManageVehicle() {
+        renderManageVehiclePage();
+        document.getElementById('manage-vehicle-page').classList.add('open');
+    }
+
+    function closeManageVehicle() {
+        document.getElementById('manage-vehicle-page').classList.remove('open');
+    }
+
+    function renderManageVehiclePage() {
+        const body = document.getElementById('manage-vehicle-body');
+        body.innerHTML = '';
+        const MAX_VEHICLES = 2;
+        const vehicles = currentUser.vehicles || [];
+        vehicles.forEach((v, idx) => {
+            const item = document.createElement('div');
+            item.className = 'manage-list-item';
+            item.onclick = () => openVehicleDetail(idx);
+            item.innerHTML = `
+                <div class="manage-list-icon"><i class="fas fa-car"></i></div>
+                <div class="manage-list-info">
+                    <div class="manage-list-title">${v.num}</div>
+                    <div class="manage-list-desc">${v.desc}</div>
+                </div>
+                <i class="fas fa-chevron-right manage-list-arrow"></i>
+            `;
+            body.appendChild(item);
+        });
+        for (let i = vehicles.length; i < MAX_VEHICLES; i++) {
+            const slot = document.createElement('button');
+            slot.className = 'add-item-slot';
+            slot.innerHTML = `<i class="fas fa-plus-circle"></i> 차량 등록하기`;
+            slot.onclick = () => openAddVehicle();
+            body.appendChild(slot);
+        }
+    }
+
+    /* ── 차량 상세 페이지 ── */
+    function openVehicleDetail(idx) {
+        currentDetailVehicleIndex = idx;
+        const v = currentUser.vehicles[idx];
+        document.getElementById('vehicle-detail-title').innerText = v.num;
+        renderVehicleDetailBody(v, idx);
+        document.getElementById('vehicle-detail-page').classList.add('open');
+    }
+
+    function closeVehicleDetail() {
+        document.getElementById('vehicle-detail-page').classList.remove('open');
+        currentDetailVehicleIndex = -1;
+    }
+
+    function renderVehicleDetailBody(v, idx) {
+        const body = document.getElementById('vehicle-detail-body');
+        body.innerHTML = '';
+
+        const carCard = document.createElement('div');
+        carCard.className = 'detail-info-card';
+        carCard.innerHTML = `
+            <div class="detail-info-icon"><i class="fas fa-car"></i></div>
+            <div>
+                <div class="detail-info-title">${v.num}</div>
+                <div class="detail-info-desc">${v.desc}</div>
+            </div>
+        `;
+        body.appendChild(carCard);
+
+        const secTitle = document.createElement('div');
+        secTitle.className = 'detail-section-title';
+        secTitle.innerHTML = '<i class="fas fa-ticket-alt" style="color:var(--accent-purple);"></i> 보유 중인 정기권';
+        body.appendChild(secTitle);
+
+        if (!v.seasonParking || v.seasonParking.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'season-empty-state';
+            empty.innerHTML = '<i class="fas fa-ticket-alt"></i>이용 중인 정기권이 없습니다.';
+            body.appendChild(empty);
+        } else {
+            v.seasonParking.forEach(pName => {
+                const p = parkingDB.find(x => x.name === pName);
+                const chipsHTML = p && p.seasons && p.seasons.length > 0
+                    ? p.seasons.map(s => `<span class="season-detail-chip">${s}</span>`).join('')
+                    : '<span class="season-detail-chip">정기권 정보 없음</span>';
+                const item = document.createElement('div');
+                item.className = 'season-detail-item';
+                item.innerHTML = `
+                    <div class="season-detail-top">
+                        <div class="season-detail-name">${pName}</div>
+                        <span class="season-detail-status">
+                            <i class="fas fa-circle" style="font-size:6px;"></i> 이용중
+                        </span>
+                    </div>
+                    <div class="season-detail-chips">${chipsHTML}</div>
+                `;
+                body.appendChild(item);
+            });
+        }
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.innerHTML = '<i class="fas fa-trash-alt"></i> 차량 삭제';
+        deleteBtn.onclick = () => openConfirmModal('vehicle', idx);
+        body.appendChild(deleteBtn);
+    }
+
+    /* ── 공용 삭제 확인 모달 ── */
+    function openConfirmModal(type, idx) {
+        pendingDeleteType = type;
+        pendingDeleteIndex = idx;
+        const msg = type === 'vehicle' ? '등록된 차량을 삭제하시겠습니까?' : '선택한 카드를 삭제하시겠습니까?';
+        document.getElementById('confirm-modal-msg').innerText = msg;
+        document.getElementById('confirm-modal-overlay').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+        document.getElementById('confirm-modal-overlay').classList.remove('open');
+        pendingDeleteType = '';
+    }
+
+    function executeDelete() {
+        if (!currentUser) return;
+        
+        if (pendingDeleteType === 'vehicle') {
+            if (pendingDeleteIndex > -1) {
+                currentUser.vehicles.splice(pendingDeleteIndex, 1);
+            }
+            closeVehicleDetail();
+            renderManageVehiclePage();
+        } else if (pendingDeleteType === 'cardMulti') {
+            const indicesToDelete = Array.from(selectedCardIndices).sort((a,b) => b - a);
+            indicesToDelete.forEach(i => currentUser.cards.splice(i, 1));
+            
+            // 삭제 후 선택된 카드가 없거나 인덱스가 꼬이는 현상 방지
+            currentSelectedCardIndex = 0;
+            isCardDeleteMode = false;
+            selectedCardIndices.clear();
+            renderManageCardPage();
+        }
+        
+        closeConfirmModal();
+    }
+
+    /* ── 차량 등록 페이지 ── */
+    function openAddVehicle() {
+        document.getElementById('av-carnum').value = '';
+        document.getElementById('add-vehicle-msg').innerText = '';
+        document.getElementById('add-vehicle-page').classList.add('open');
+    }
+
+    function closeAddVehicle() { document.getElementById('add-vehicle-page').classList.remove('open'); }
+
+    function isValidCarNum(num) { return /^\d{2,3}[가-힣]\d{4}$/.test(num.trim()); }
+
+    function submitAddVehicle() {
+        const carnum = document.getElementById('av-carnum').value.trim();
+        const msgEl = document.getElementById('add-vehicle-msg');
+        if (!carnum) {
+            msgEl.innerText = '차량 번호를 입력해주세요.';
+            msgEl.className = 'status-msg msg-error'; return;
+        }
+        if (!isValidCarNum(carnum)) {
+            msgEl.innerText = '올바른 형식이 아닙니다. (예: 123가4567)';
+            msgEl.className = 'status-msg msg-error'; return;
+        }
+        currentUser.vehicles.push({ num: carnum, desc: '일반 차량', seasonParking: [] });
+        closeAddVehicle();
+        renderManageVehiclePage();
+    }
+
+    /* ── 결제 카드 관리 (목록 및 다중삭제) ── */
+    function openManageCard() {
+        if(!currentUser) return;
+        isCardDeleteMode = false;
+        selectedCardIndices.clear();
+        renderManageCardPage();
+        document.getElementById('manage-card-page').classList.add('open');
+    }
+
+    function closeManageCard() {
+        document.getElementById('manage-card-page').classList.remove('open');
+    }
+
+    function renderManageCardPage() {
+        const body = document.getElementById('manage-card-body');
+        body.innerHTML = '';
+        const MAX_CARDS = 2;
+        const cards = currentUser.cards || [];
+
+        cards.forEach((c, idx) => {
+            const item = document.createElement('div');
+            item.className = 'manage-list-item';
+            
+            if (isCardDeleteMode) {
+                const isSelected = selectedCardIndices.has(idx);
+                item.onclick = () => toggleCardSelection(idx);
+                item.innerHTML = `
+                    <div class="manage-list-icon"><i class="${c.icon}"></i></div>
+                    <div class="manage-list-info">
+                        <div class="manage-list-title">${c.bank}</div>
+                        <div class="manage-list-desc">${c.num}</div>
+                    </div>
+                    <i class="${isSelected ? 'fas fa-check-circle' : 'far fa-circle'}" style="color: ${isSelected ? 'var(--accent-red)' : 'var(--text-secondary)'}; font-size: 20px;"></i>
+                `;
+                if(isSelected) item.style.borderColor = 'var(--accent-red)';
+            } else {
+                item.innerHTML = `
+                    <div class="manage-list-icon"><i class="${c.icon}"></i></div>
+                    <div class="manage-list-info">
+                        <div class="manage-list-title">${c.bank}</div>
+                        <div class="manage-list-desc">${c.num}</div>
+                    </div>
+                `;
+            }
+            body.appendChild(item);
+        });
+
+        if (!isCardDeleteMode) {
+            for (let i = cards.length; i < MAX_CARDS; i++) {
+                const slot = document.createElement('button');
+                slot.className = 'add-item-slot';
+                slot.innerHTML = `<i class="fas fa-plus-circle"></i> 카드 등록하기`;
+                slot.onclick = () => openAddCard();
+                body.appendChild(slot);
+            }
+            
+            if (cards.length > 0) {
+                const deleteModeBtn = document.createElement('button');
+                deleteModeBtn.className = 'delete-btn';
+                deleteModeBtn.innerHTML = '<i class="fas fa-trash-alt"></i> 카드 삭제';
+                deleteModeBtn.onclick = () => { isCardDeleteMode = true; renderManageCardPage(); };
+                body.appendChild(deleteModeBtn);
+            }
+        } else {
+            const btnContainer = document.createElement('div');
+            btnContainer.style.display = 'flex';
+            btnContainer.style.gap = '10px';
+            btnContainer.style.marginTop = '15px';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'confirm-no-btn';
+            cancelBtn.innerText = '취소';
+            cancelBtn.onclick = () => { 
+                isCardDeleteMode = false; 
+                selectedCardIndices.clear(); 
+                renderManageCardPage(); 
+            };
+
+            const confirmBtn = document.createElement('button');
+            confirmBtn.className = 'confirm-yes-btn';
+            confirmBtn.innerText = `선택 삭제 (${selectedCardIndices.size})`;
+            confirmBtn.onclick = () => {
+                if(selectedCardIndices.size === 0) return;
+                openConfirmModal('cardMulti', -1);
+            };
+
+            btnContainer.appendChild(cancelBtn);
+            btnContainer.appendChild(confirmBtn);
+            body.appendChild(btnContainer);
+        }
+    }
+
+    function toggleCardSelection(idx) {
+        if (selectedCardIndices.has(idx)) {
+            selectedCardIndices.delete(idx);
+        } else {
+            selectedCardIndices.add(idx);
+        }
+        renderManageCardPage();
+    }
+
+    /* ── 결제 카드 등록 ── */
+    function openAddCard() {
+        // 입력 폼 초기화
+        document.getElementById('c-num1').value = '';
+        document.getElementById('c-num2').value = '';
+        document.getElementById('c-num3').value = '';
+        document.getElementById('c-num4').value = '';
+        document.getElementById('c-exp-m').value = '';
+        document.getElementById('c-exp-y').value = '';
+        document.getElementById('c-cvc').value = '';
+        document.getElementById('c-pw').value = '';
+        document.getElementById('add-card-msg').innerText = '';
+
+        document.getElementById('add-card-page').classList.add('open');
+    }
+
+    function closeAddCard() {
+        document.getElementById('add-card-page').classList.remove('open');
+    }
+
+    function autoFocusNext(currentElement, nextElementId) {
+        if (currentElement.value.length === currentElement.maxLength) {
+            document.getElementById(nextElementId).focus();
+        }
+    }
+
+    function submitAddCard() {
+        const c1 = document.getElementById('c-num1').value;
+        const c2 = document.getElementById('c-num2').value;
+        const c3 = document.getElementById('c-num3').value;
+        const c4 = document.getElementById('c-num4').value;
+        const expM = document.getElementById('c-exp-m').value;
+        const expY = document.getElementById('c-exp-y').value;
+        const cvc = document.getElementById('c-cvc').value;
+        const pw = document.getElementById('c-pw').value;
+        const msgEl = document.getElementById('add-card-msg');
+
+        if(c1.length<4 || c2.length<4 || c3.length<4 || c4.length<4 || expM.length<2 || expY.length<2 || cvc.length<3 || pw.length<4) {
+            msgEl.innerText = '카드 정보를 모두 정확히 입력해주세요.';
+            msgEl.className = 'status-msg msg-error';
+            return;
+        }
+
+        const maskedCard = `${c1} **** **** ****`;
+        
+        currentUser.cards.push({
+            bank: '새로 등록한 카드',
+            num: maskedCard,
+            icon: 'fas fa-credit-card'
+        });
+
+        closeAddCard();
+        renderManageCardPage();
+    }
+
+    /* ── 결제 내역 조회 ── */
+    function openPaymentHistory() {
+        if(!currentUser) return;
+        renderPaymentHistory(3); // 기본 3개월 세팅
+        document.getElementById('payment-history-page').classList.add('open');
+    }
+
+    function closePaymentHistory() {
+        document.getElementById('payment-history-page').classList.remove('open');
+    }
+
+    function renderPaymentHistory(months) {
+        const list = document.getElementById('payment-history-list');
+        list.innerHTML = '';
+        
+        // 필터 버튼 활성화 UI 처리
+        document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('filter-btn-' + months).classList.add('active');
+
+        if(!currentUser.history || currentUser.history.length === 0) {
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-receipt"></i>결제 내역이 없습니다.</div>`;
+            return;
+        }
+
+        // 날짜 필터링 로직
+        const now = new Date();
+        const thresholdDate = new Date();
+        thresholdDate.setMonth(now.getMonth() - months);
+
+        const filtered = currentUser.history.filter(item => item.date >= thresholdDate);
+
+        if(filtered.length === 0) {
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-receipt"></i>선택한 기간에 결제 내역이 없습니다.</div>`;
+            return;
+        }
+
+        filtered.forEach(item => {
+            const dateStr = `${item.date.getFullYear()}.${String(item.date.getMonth()+1).padStart(2,'0')}.${String(item.date.getDate()).padStart(2,'0')} ${String(item.date.getHours()).padStart(2,'0')}:${String(item.date.getMinutes()).padStart(2,'0')}`;
+            
+            const cardEl = document.createElement('div');
+            cardEl.className = 'history-item';
+            cardEl.innerHTML = `
+                <div>
+                    <div class="history-date">${dateStr}</div>
+                    <div class="history-name">${item.place}</div>
+                </div>
+                <div class="history-amount">-${item.amount.toLocaleString()}원</div>
+            `;
+            list.appendChild(cardEl);
+        });
+    }
+
+    /* ── 맵 렌더링 ── */
+    function resetMapToCurrentParking() { currentMapParking = null; renderAppMap(); }
+
+    function renderAppMap() {
+        const grid         = document.getElementById('app-map-grid');
+        const nameLabel    = document.getElementById('map-parking-name-label');
+        const currentBadge = document.getElementById('map-current-badge');
+        grid.innerHTML = '';
+
+        let targetParking = currentMapParking;
+        if (!targetParking) {
+            nameLabel.innerText = '-';
+            nameLabel.className = 'map-parking-name-current';
+            nameLabel.onclick   = null;
+            currentBadge.style.display = 'none';
+            return;
+        }
+
+        nameLabel.innerText = targetParking.name;
+        nameLabel.className = 'map-parking-name-clickable';
+        nameLabel.onclick   = resetMapToCurrentParking;
+        currentBadge.style.display = 'none';
+
+        /* ── D5 주차장: 4+4 세로 마주보는 구조 ── */
+        if (targetParking.slots) {
+            renderD5Map(grid);
+            return;
+        }
+
+        /* ── 일반 주차장: 5+5 기존 구조 ── */
+        const spots = (targetParking.mapPattern || Array(10).fill(false))
+            .map((occ, i) => ({ id: i + 1, occ }));
+        const addCol = (list) => {
+            const col = document.createElement('div');
+            col.className = 'p-col';
+            list.forEach(s => {
+                const d = document.createElement('div');
+                d.className = `p-slot${s.occ ? ' occ' : ''}`;
+                d.innerHTML = s.occ ? '<i class="fas fa-car-side"></i>' : s.id;
+                col.appendChild(d);
+            });
+            grid.appendChild(col);
+        };
+        addCol(spots.slice(0, 5));
+        const road = document.createElement('div');
+        road.className = 'p-road';
+        road.innerHTML = '<span>&#9660;</span><span>ROAD</span><span>&#9650;</span>';
+        grid.appendChild(road);
+        addCol(spots.slice(5, 10));
+    }
+
+    /* ── 회원가입 ── */
+    function validateSignup() {
+        const msgEl = document.getElementById('signup-msg');
+        const name = document.getElementById('join-name').value;
+        const email = document.getElementById('join-email').value;
+        const pw = document.getElementById('join-pw').value;
+        const userOTP = document.getElementById('join-otp').value;
+        if (!name || !email || !pw || userOTP !== generatedOTP) {
+            msgEl.innerText = '입력 정보 혹은 인증번호를 확인해주세요.';
+            msgEl.className = 'status-msg msg-error'; return;
+        }
+        users[email] = {
+            name, pw, parking: '기본 주차장',
+            stats: { total: 50, occ: 20, free: 30 },
+            cards: [],
+            vehicles: [],
+            mapPattern: [false, true, false, false, true, false, true, false, false, false],
+            history: []
+        };
+        document.getElementById('pg-signup').style.display = 'none';
+        document.getElementById('pg-signup-done').style.display = 'flex';
+    }
+
+    function showSignup() {
+        document.getElementById('pg-login').style.display = 'none';
+        document.getElementById('pg-signup').style.display = 'flex';
+    }
+
+    function hideSignup() {
+        document.getElementById('pg-signup').style.display = 'none';
+        document.getElementById('pg-login').style.display = 'flex';
+    }
+
+    function goToLogin() {
+        document.getElementById('pg-signup-done').style.display = 'none';
+        document.getElementById('pg-login').style.display = 'flex';
+    }
+
+    /* ── SMS 인증 ── */
+    function sendSMS(target) {
+        const phoneId = 'join-phone';
+        const smsAreaId = 'sms-input-area';
+        const msgId = 'signup-msg';
+        const phone = document.getElementById(phoneId).value;
+        const msgEl = document.getElementById(msgId);
+        if (phone.replace(/[^0-9]/g, '').length < 10) {
+            msgEl.innerText = '전화번호를 정확히 입력해주세요.';
+            msgEl.className = 'status-msg msg-error'; return;
+        }
+        const code = Math.floor(1000 + Math.random() * 9000).toString();
+        generatedOTP = code;
+        document.getElementById('push-code').innerText = code;
+        const push = document.getElementById('push-notification');
+        push.classList.add('show');
+        setTimeout(() => push.classList.remove('show'), 4000);
+        document.getElementById(smsAreaId).style.display = 'block';
+        msgEl.innerText = '인증번호가 발송되었습니다.';
+        msgEl.className = 'status-msg msg-success';
+    }
+
+    /* ── 이벤트 리스너 ── */
+    document.getElementById('join-phone').addEventListener('input', (e) => {
+        let val = e.target.value.replace(/[^0-9]/g, '');
+        if (val.length <= 3) e.target.value = val;
+        else if (val.length <= 7) e.target.value = val.slice(0,3) + '-' + val.slice(3);
+        else e.target.value = val.slice(0,3) + '-' + val.slice(3,7) + '-' + val.slice(7,11);
+    });
+
+    document.getElementById('place-search-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') searchPlace();
+    });
+
+    /* ── 초기 실행 ── */
+
+    /* 관리할 주차장 고정 */
+    const ADMIN_PARKING_NAME = '대구가톨릭대학교 취창업관 주차장';
+    function getAdminParking() {
+        return parkingDB.find(p => p.name === ADMIN_PARKING_NAME);
+    }
+
+    /* 가상 입출차 로그 (해당 주차장 전용) */
+    const mockLogs = (function() {
+        const cars = ['12가3456','34나5678','56다7890','78라9012','90마1234','11바2345','22사3456','24라6802'];
+        const logs = [];
+        const now  = Date.now();
+        for (let i = 0; i < 25; i++) {
+            logs.push({
+                type: Math.random() > 0.45 ? 'entry' : 'exit',
+                carNum: cars[Math.floor(Math.random() * cars.length)],
+                time: new Date(now - Math.floor(Math.random() * 7200000))
+            });
+        }
+        return logs.sort((a, b) => b.time - a.time);
+    })();
+
+    /* 공지사항 */
+    let adminNotices = [
+        { text: '취창업관 주차장 이용 안내: 재학생 우선 배정 (평일 08:00~18:00)', date: new Date() }
+    ];
+
+    /* ── 관리자 앱 진입 ── */
+    function showAdminApp() {
+        applyTheme(currentTheme);
+        /* 일반 로그인과 동일하게 스플래시 화면 먼저 표시 */
+        const splash = document.getElementById('pg-splash');
+        const taglineEl = document.getElementById('splash-tagline');
+        taglineEl.innerText = '주차장 관리 시스템';
+        splash.style.display = 'flex';
+        setTimeout(() => {
+            splash.style.display = 'none';
+            document.getElementById('admin-app').style.display = 'flex';
+            adminNav('dashboard');
+        }, 2200);
+    }
+
+    /* ── 관리자 로그아웃 ── */
+    function adminLogout() {
+        currentAdmin = null;
+        localStorage.removeItem('sp_saved_id');
+        localStorage.removeItem('sp_saved_pw');
+        document.getElementById('admin-app').style.display = 'none';
+        document.getElementById('pg-login').style.display = 'flex';
+        document.getElementById('login-id').value = '';
+        document.getElementById('login-pw').value = '';
+    }
+
+    /* ── 관리자 탭 전환 ── */
+    function adminNav(pid) {
+        document.querySelectorAll('.admin-page').forEach(el => el.classList.remove('active'));
+        document.getElementById(`adpg-${pid}`).classList.add('active');
+        document.querySelectorAll('.admin-nav-item').forEach(el => el.classList.remove('active'));
+        const idx = ['dashboard','map','season','log'].indexOf(pid);
+        if (idx !== -1) document.querySelectorAll('.admin-nav-item')[idx].classList.add('active');
+        const titles = { dashboard:'대시보드', map:'주차장 맵', season:'정기권 설정', log:'입출차 현황' };
+        document.getElementById('admin-title').innerText = titles[pid] || '';
+
+        if (pid === 'dashboard') renderAdminDashboard();
+        if (pid === 'map')       renderAdminMap();
+        if (pid === 'season')    renderSeasonSettings();
+        if (pid === 'log')       renderLogList();
+    }
+
+    /* ══ 대시보드 ══ */
+    function renderAdminDashboard() {
+        const p    = getAdminParking();
+        const free = p.total - p.occ;
+        const pct  = Math.round((p.occ / p.total) * 100);
+
+        const entryCount = mockLogs.filter(l => l.type === 'entry').length;
+        const exitCount  = mockLogs.filter(l => l.type === 'exit').length;
+
+        /* 4개 카드 업데이트 */
+        document.getElementById('adst-total-occ').innerText  = p.occ;
+        document.getElementById('adst-total-free').innerText = free;
+        document.getElementById('adst-today-rev').innerText  = entryCount;
+        document.getElementById('adst-season-cnt').innerText = exitCount;
+
+        /* 점유율 바 */
+        const list = document.getElementById('ad-occupancy-list');
+        let barColor = 'var(--accent-green)';
+        if (pct >= 100) barColor = 'var(--accent-red)';
+        else if (pct >= 80) barColor = 'var(--accent-yellow)';
+
+        list.innerHTML = `
+            <div class="admin-occupancy-card">
+                <div class="admin-occ-header">
+                    <div>
+                        <div class="admin-occ-name" style="font-size:14px; margin-bottom:2px;">${p.name}</div>
+                        <div style="font-size:11px; color:var(--text-secondary);">${p.addr}</div>
+                        <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
+                            운영시간: ${p.hours} &nbsp;|&nbsp; 요금: ${p.fee}
+                        </div>
+                    </div>
+                    <div class="admin-occ-count" style="font-size:18px; font-weight:800; color:var(--text-primary); white-space:nowrap; margin-left:8px;">${p.occ}/${p.total}대</div>
+                </div>
+                <div class="admin-occ-bar" style="height:12px; margin:12px 0 6px;">
+                    <div class="admin-occ-fill" style="width:${pct}%; background:${barColor};"></div>
+                </div>
+                <div class="admin-occ-footer" style="font-size:12px;">
+                    <span>점유율 <b style="color:${barColor}">${pct}%</b></span>
+                    <span style="color:var(--accent-green)">빈자리 <b>${free}개</b></span>
+                </div>
+            </div>`;
+    }
+
+    /* ══ 맵 (고정 — 취창업관) ══ */
+    function renderAdminMap() {
+        const grid = document.getElementById('admin-map-grid');
+        const sel  = document.getElementById('admin-map-select');
+        if (sel) sel.style.display = 'none';
+        grid.innerHTML = '';
+        grid.style.gridTemplateColumns = '1fr 48px 1fr';
+
+        const d5 = getD5();
+        if (!d5) return;
+
+        const leftSlots  = d5.slots.filter(s => s.side === 'L');
+        const rightSlots = d5.slots.filter(s => s.side === 'R');
+
+        const makeCol = (slots) => {
+            const col = document.createElement('div');
+            col.className = 'p-col';
+            col.style.gridTemplateRows = 'repeat(4, 1fr)';
+            slots.forEach(s => {
+                const el = document.createElement('div');
+                el.className = `p-slot${s.occupied ? ' occ' : ''}`;
+                el.title = s.id;
+                el.style.flexDirection = 'column';
+                el.style.gap = '2px';
+                el.innerHTML = s.occupied
+                    ? `<i class="fas fa-car-side"></i><span style="font-size:8px;opacity:0.8">${s.id}</span>`
+                    : `<span style="font-weight:800">${s.label}</span><span style="font-size:8px;opacity:0.6">${s.id}</span>`;
+                /* 관리자: 탭으로 수동 토글 (카메라 연동 전 임시) */
+                el.onclick = () => {
+                    s.occupied = !s.occupied;
+                    d5.occ = d5.slots.filter(x => x.occupied).length;
+                    renderAdminMap();
+                    showAdminToast(s.occupied
+                        ? `🚗 ${s.id} — 주차 처리됨`
+                        : `✅ ${s.id} — 빈자리 처리됨`);
+                };
+                col.appendChild(el);
+            });
+            return col;
+        };
+
+        const road = document.createElement('div');
+        road.className = 'p-road';
+        road.innerHTML = '<span>&#9660;</span><span>ROAD</span><span>&#9650;</span>';
+
+        grid.appendChild(makeCol(leftSlots));
+        grid.appendChild(road);
+        grid.appendChild(makeCol(rightSlots));
+    }
+
+    /* ══ 정기권 설정 (취창업관 전용) ══ */
+    function renderSeasonSettings() {
+        const p    = getAdminParking();
+        const pi   = parkingDB.indexOf(p);
+        const list = document.getElementById('ad-season-list');
+
+        const types  = ['월', '분기', '연'];
+        const labels = ['월 정기권', '분기 정기권 (3개월)', '연 정기권 (12개월)'];
+
+        let inputsHTML = types.map((t, ti) => {
+            const curVal = (p.seasons[ti] || '').replace(/[^0-9]/g, '');
+            return `
+            <div class="season-input-row">
+                <span class="season-input-label" style="width:90px;">${labels[ti]}</span>
+                <input class="season-input" type="number" id="si-0-${ti}"
+                       value="${curVal}" placeholder="0" />
+                <span class="season-input-unit">원</span>
+            </div>`;
+        }).join('');
+
+        list.innerHTML = `
+            <div class="season-setting-card">
+                <div class="season-card-header">
+                    <div>
+                        <div class="season-card-name">${p.name}</div>
+                        <div class="season-card-addr">${p.addr}</div>
+                    </div>
+                    <button class="season-save-btn" onclick="saveSeasonSettings()">
+                        <i class="fas fa-save"></i> 저장
+                    </button>
+                </div>
+
+                <div class="admin-section-title" style="margin:0 0 10px; font-size:11px;">
+                    <i class="fas fa-ticket-alt"></i> 정기권 금액
+                </div>
+                ${inputsHTML}
+
+                <div class="admin-section-title" style="margin:14px 0 8px; font-size:11px;">
+                    <i class="fas fa-clock"></i> 운영시간
+                </div>
+                <div class="hours-input-row">
+                    <input class="hours-input" type="text" id="hi-0"
+                           value="${p.hours}" placeholder="예: 07:30~21:00" />
+                </div>
+
+                <div class="admin-section-title" style="margin:14px 0 8px; font-size:11px;">
+                    <i class="fas fa-won-sign"></i> 기본 요금
+                </div>
+                <div class="hours-input-row">
+                    <input class="hours-input" type="text" id="fi-0"
+                           value="${p.fee}" placeholder="예: 무료" />
+                </div>
+
+                <div class="admin-section-title" style="margin:14px 0 8px; font-size:11px;">
+                    <i class="fas fa-car"></i> 전체 주차 면수
+                </div>
+                <div class="hours-input-row">
+                    <input class="hours-input" type="number" id="total-0"
+                           value="${p.total}" placeholder="50" />
+                    <span style="font-size:12px; color:var(--text-secondary); margin-left:6px;">대</span>
+                </div>
+            </div>`;
+    }
+
+    function saveSeasonSettings() {
+        const p = getAdminParking();
+        const types = ['월', '분기', '연'];
+        const newSeasons = [];
+        types.forEach((t, ti) => {
+            const el  = document.getElementById(`si-0-${ti}`);
+            const val = el ? el.value : '';
+            if (val && parseInt(val) > 0)
+                newSeasons.push(`${t} ${parseInt(val).toLocaleString()}원`);
+        });
+        p.seasons = newSeasons;
+
+        const hi = document.getElementById('hi-0');
+        if (hi && hi.value.trim()) p.hours = hi.value.trim();
+
+        const fi = document.getElementById('fi-0');
+        if (fi && fi.value.trim()) p.fee = fi.value.trim();
+
+        const ti = document.getElementById('total-0');
+        if (ti && parseInt(ti.value) > 0) p.total = parseInt(ti.value);
+
+        showAdminToast('✅ 설정이 저장되었습니다');
+    }
+
+    /* ══ 입출차 로그 (취창업관 전용, 읽기 전용) ══ */
+    function renderLogList() {
+        const list = document.getElementById('ad-log-list');
+        list.innerHTML = '';
+
+        if (mockLogs.length === 0) {
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-car"></i>오늘 입출차 기록이 없습니다.</div>`;
+            return;
+        }
+
+        mockLogs.forEach(log => {
+            const hh = String(log.time.getHours()).padStart(2,'0');
+            const mm = String(log.time.getMinutes()).padStart(2,'0');
+            const ss = String(log.time.getSeconds()).padStart(2,'0');
+            const item = document.createElement('div');
+            item.className = 'log-item';
+            item.innerHTML = `
+                <div class="log-icon ${log.type}">
+                    <i class="fas fa-${log.type === 'entry' ? 'sign-in-alt' : 'sign-out-alt'}"></i>
+                </div>
+                <div class="log-info">
+                    <div class="log-carnum">${log.carNum}</div>
+                    <div class="log-detail">${log.type === 'entry' ? '입차' : '출차'} · 취창업관 주차장</div>
+                </div>
+                <div class="log-time">
+                    <div style="font-weight:800; color:${log.type==='entry'?'var(--accent-green)':'var(--accent-red)'}">
+                        ${log.type === 'entry' ? '입차' : '출차'}
+                    </div>
+                    <div>${hh}:${mm}:${ss}</div>
+                </div>`;
+            list.appendChild(item);
+        });
+    }
+
+    /* ══ 공지사항 ══ */
+    function renderNoticeList() {
+        const list = document.getElementById('ad-notice-list');
+        list.innerHTML = '';
+        if (adminNotices.length === 0) {
+            list.innerHTML = `<div class="empty-state"><i class="fas fa-bullhorn"></i>등록된 공지사항이 없습니다.</div>`;
+            return;
+        }
+        adminNotices.forEach((n, i) => {
+            const d = n.date;
+            const dateStr = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+            const item = document.createElement('div');
+            item.className = 'notice-item';
+            item.innerHTML = `
+                <div class="notice-item-text">${n.text}</div>
+                <div class="notice-item-meta">
+                    <span>${dateStr}</span>
+                    <button class="notice-del-btn" onclick="deleteNotice(${i})">
+                        <i class="fas fa-trash-alt"></i> 삭제
+                    </button>
+                </div>`;
+            list.appendChild(item);
+        });
+    }
+
+    function postNotice() {
+        const input = document.getElementById('notice-input');
+        const text  = input.value.trim();
+        if (!text) { showAdminToast('공지 내용을 입력하세요'); return; }
+        adminNotices.unshift({ text, date: new Date() });
+        input.value = '';
+        renderNoticeList();
+        showAdminToast('✅ 공지사항이 등록되었습니다');
+    }
+
+    function deleteNotice(i) {
+        adminNotices.splice(i, 1);
+        renderNoticeList();
+        showAdminToast('🗑️ 삭제되었습니다');
+    }
+
+    /* ── 토스트 ── */
+    let toastTimeout = null;
+    function showAdminToast(msg) {
+        const el = document.getElementById('admin-toast');
+        el.innerText = msg;
+        el.classList.add('show');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    applyTheme(currentTheme);
+
+    /* ── 자동 로그인 체크 ── */
+    (function checkAutoLogin() {
+        const savedId = localStorage.getItem('sp_saved_id');
+        const savedPw = localStorage.getItem('sp_saved_pw');
+        if (!savedId || !savedPw) return;
+
+        /* 관리자 자동 로그인 */
+        if (/^admin\/\d+$/.test(savedId) && adminAccounts[savedId] && adminAccounts[savedId].pw === savedPw) {
+            currentAdmin = adminAccounts[savedId];
+            currentAdmin.id = savedId;
+            document.getElementById('pg-login').style.display = 'none';
+            showAdminApp();
+            return;
+        }
+
+        /* 일반 사용자 자동 로그인 */
+        if (users[savedId] && users[savedId].pw === savedPw) {
+            currentUser = users[savedId];
+            currentUser.email = savedId;
+            updateAppData();
+            document.getElementById('pg-login').style.display = 'none';
+            showSplashThenApp();
+        }
+    })();
+
+    /* ── 핀치 줌 완전 차단 ── */
+    document.addEventListener('gesturestart', e => e.preventDefault());
+    document.addEventListener('gesturechange', e => e.preventDefault());
+    document.addEventListener('gestureend', e => e.preventDefault());
+    document.addEventListener('touchmove', e => {
+        if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+</script>
+
+<script>
+    /* ── PWA 서비스워커 등록 ── */
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./service-worker.js')
+                .then(reg => console.log('SW 등록 성공:', reg.scope))
+                .catch(err => console.log('SW 등록 실패:', err));
+        });
+    }
+</script>
+
+</body>
+</html>
